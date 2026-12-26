@@ -54,3 +54,99 @@ Default admin login (placeholder, change before real use): `admin` / `change-me-
 ## Still placeholder (Kuo to replace when branding it)
 
 Studio name (BIGA STUDIO), tagline, contact email/LINE/phone (`hello@example.com`, `@example-studio`), social links, pricing, all article/product copy and images (CSS gradient placeholders, no real photos). The Biga reference image itself is not bundled — the design was recreated in CSS.
+
+---
+
+# v2 — Port of the tuned Space preview (2026-12-26)
+
+Source: Space `gong-zuo-shi-guan-wang-yu-lan` (getSite config) + goal notes
+in `workspace/goals/goal-2/GOAL.md` + `WORKFLOW.md`. Everything below was
+decided by Kuo on 2026-12-26; nothing was re-asked.
+
+## What changed
+
+- **Brand**: BIGA STUDIO → **BC Studio** everywhere. Hero title unchanged
+  「從數位，到 AI 轉型。」; subtitle 「設計師做視覺，工程師做系統，我們一起把想法變成能用的產品。」 (EN: "Designers shape the visuals, engineers build the systems — together we turn ideas into products that work."); copy line 「我們做創意視覺、網站與 AI 流程設計導入，也接手照顧已經在跑的系統。」. No "App" anywhere.
+- **Services**: from the 「塵針吾倆SOP」 sheet — 6 categories in 4 groups
+  (品牌與視覺 / 影音與內容 / 網站與系統 / AI 自動化與行銷), all 25
+  sub-items, 10-step process (step numbers not shown on the front, per Kuo),
+  FAQs, contact form with admin inbox.
+- **Prices (Kuo's)**: 一頁式 NT$4,000 起、商家官網 NT$15,000 起、
+  全客製網站／系統 NT$40,000 起、Logo NT$6,000 起、品牌識別 NT$15,000 起、
+  LINE Bot NT$5,000 起、AI 流程自動化 NT$15,000 起、社群代操 NT$3,000／月起、
+  Google Maps + Ads NT$2,000／月起＋廣告費 15%; 影音剪輯 NT$3,000／支起、
+  商品攝影 NT$400／件起、社群圖文 NT$800／則起; Notion NT$10,000 起;
+  印刷依規格估算. Old $1.2K/$3.2K placeholders removed. Small print:
+  未稅，主機、網域、廣告費、LINE／Notion 訂閱另計。
+- **Advantages**: multi-cloud (AWS/GCP/Azure or your cloud), built around
+  actual needs (scheduled jobs, relational/non-relational DB), security
+  (firewall, IP controls) — plain client language.
+- **4 languages**: zh/en/es/vi, explicit routes, header switcher, all seed
+  copy translated (articles/products/pages/services). es/vi translations
+  were written for this port from the zh/en originals.
+- **Google tracking**: admin Settings → Google 追蹤 — GA4, GTM, Google Ads
+  + conversion label, Search Console verification. Empty by default; tags
+  only render when filled. No LLM, no API key.
+- **Pages & menu**: pages/subpages CRUD (`/:lang/pages/:slug`), top-menu
+  editor (rename/sort/hide/add, dropdown subpages), section toggles.
+- **Quick-customise**: 5 presets + 6 theme colour sets in Settings;
+  settings JSON export/import. Presets are service-focus presets built
+  from the studio's own 4 groups (the Space's exact 5 industry preset
+  names are admin-only in the Space and were not retrievable from its
+  public config — see "Deferred / re-expressed" below).
+- **De-AI**: plain human copy, no invented case studies (portfolio shows
+  the 6 categories with 「案例待補」), no fake contact data (contact
+  fields are empty until filled in Settings, front shows 「聯絡方式待補」),
+  varied section rules and staggered cards instead of a uniform grid.
+
+## Schema fixes (v2)
+
+- `0001_init.sql`: articles/products are now `UNIQUE(slug, lang)` (was
+  `UNIQUE(slug)` — the live D1 was actually created with a `status` column
+  already, so the v1 "missing status" report did not match the repo file;
+  the real remaining bug was the slug-only unique constraint breaking
+  multi-language inserts).
+- `store.save()` upserts by (slug, lang) in code, so admin create/update
+  works on a v1-created database too.
+- `0002_v2.sql`: creates `pages`, `settings`, `inquiries` and rebuilds
+  articles/products with `UNIQUE(slug, lang)` (copy-preserving). The app
+  also creates the v2 tables itself on first request (`ensureSchema`) and
+  backfills missing es/vi seed rows, because the Workers git deploy does
+  not run migrations.
+
+## Deferred / re-expressed
+
+- Space quick-customise **industry** presets: the Space stores its 5
+  industry preset names in admin-only settings, not retrievable via the
+  public config. Ported as 5 service-focus presets (均衡／品牌導向／網站系統導向／
+  AI 自動化導向／行銷導向) that set theme colours + featured group, built
+  only from services the studio actually offers. No preset invents services.
+- Space login (owner sets own password, no default): the Hono admin keeps
+  env-based `ADMIN_USER`/`ADMIN_PASSWORD` (Cloudflare Secrets) — changing
+  that to a stored-password login is a separate auth change, not done here.
+- Contact-form attachments: filename is recorded; file bytes are saved
+  locally only (Workers has no disk). R2 upload is still the documented
+  follow-up, not required to run.
+
+## Verification (local, 2026-12-26, after a fresh reseed)
+
+- `npm install` — ok. `npm run build` — ok (`dist/worker.js` 191.5kb).
+- Routes, all 200 except where noted: `/` 302→`/zh`; `/zh`, `/en`, `/es`,
+  `/vi`; `/zh|/en|/es|/vi/articles` and `/zh|/es/products`; all 3 article
+  pages in zh/en/es/vi; product pages zh/en/es/vi; `/zh|/en|/es|/vi/pages/about|team|faq`;
+  `/admin/login`, `/sitemap.xml` (includes es/vi article + page URLs),
+  `/robots.txt`. Unauthenticated `/admin/articles` → 302 to login.
+- Content: "BC Studio" on every language home; prices NT$4,000 / NT$15,000 /
+  NT$40,000 / NT$6,000 起 present; zero occurrences of "BIGA", "$1.2K",
+  "$3.2K", "App 開發" or 「依需求報價」 on /zh; no analytics tags render
+  with empty tracking IDs; es/vi hero lines render correctly.
+- Admin: login with `admin` / `change-me-please` → dashboard 200;
+  `/admin/settings`, `/admin/menu`, `/admin/inquiries`, `/admin/pages`
+  all 200. Created a test article in zh+en under one slug (200 both),
+  updated it, created a test product in zh+es (200 both), submitted a
+  contact form (inquiry appeared in the inbox), then deleted all three —
+  deleted article/product return 404. Settings save with a GA4 test ID
+  rendered the gtag snippet, clearing it removed the snippet; preset
+  apply, settings export and menu rename round-trip all verified.
+  Final local DB: 12 articles, 12 products, 12 pages (3 × 4 languages),
+  0 inquiries (test data removed).

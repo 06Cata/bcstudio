@@ -12,9 +12,9 @@ database_name = "studio-db"
 database_id = "df09fb06-f893-4b33-90b1-dfa88b9dcfd2"
 
 [vars]
-SITE_URL = "https://studio-website.example.workers.dev"
+SITE_URL = "https://studio-website.catalinakuowork.workers.dev"
 
-# Secrets (set in the Cloudflare dashboard or with):
+# Secrets (set in the Cloudflare dashboard or via CLI, never in this file):
 #   npx wrangler secret put ADMIN_USER
 #   npx wrangler secret put ADMIN_PASSWORD
 #   npx wrangler secret put SESSION_SECRET

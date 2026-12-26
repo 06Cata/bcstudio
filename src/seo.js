@@ -36,9 +36,11 @@ export function metaTags({ title, description, keywords, ogTitle, ogDescription,
   const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}">${keywords ? `<meta name="keywords" content="${esc(keywords)}">` : ""}${noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow">'}<meta property="og:title" content="${esc(ogTitle || title)}"><meta property="og:description" content="${esc(ogDescription || description)}"><meta property="og:type" content="website">${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ""}${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ""}${siteUrl ? `<meta property="og:url" content="${esc(siteUrl)}">` : ""}`;
 }
+const inLang = (lang) => ({ zh: "zh-Hant", en: "en", es: "es", vi: "vi" }[lang] || "en");
 export function jsonLdArticle({ title, description, slug, lang, siteUrl, date }) {
-  return { "@context": "https://schema.org", "@type": "Article", headline: title, description, inLanguage: lang === "zh" ? "zh-Hant" : "en", url: `${siteUrl}/${lang}/articles/${slug}`, datePublished: date || new Date().toISOString() };
+  return { "@context": "https://schema.org", "@type": "Article", headline: title, description, inLanguage: inLang(lang), url: `${siteUrl}/${lang}/articles/${slug}`, datePublished: date || new Date().toISOString() };
 }
 export function jsonLdProduct({ title, description, slug, lang, siteUrl, priceLabel }) {
-  return { "@context": "https://schema.org", "@type": "Product", name: title, description, inLanguage: lang === "zh" ? "zh-Hant" : "en", url: `${siteUrl}/${lang}/products/${slug}`, offers: { "@type": "Offer", priceCurrency: "USD", price: priceLabel || "", availability: "https://schema.org/InStock" } };
+  const n = String(priceLabel || "").replace(/[^0-9]/g, "");
+  return { "@context": "https://schema.org", "@type": "Product", name: title, description, inLanguage: inLang(lang), url: `${siteUrl}/${lang}/products/${slug}`, offers: { "@type": "Offer", priceCurrency: "TWD", price: n || undefined, availability: "https://schema.org/InStock" } };
 }

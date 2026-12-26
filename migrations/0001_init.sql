@@ -1,9 +1,11 @@
 -- D1 (SQLite) schema. Applied with:
 --   npx wrangler d1 migrations apply studio-db --local
 --   npx wrangler d1 migrations apply studio-db --remote
+-- v2 fix (2026-12-26): articles/products are UNIQUE(slug, lang), not
+-- UNIQUE(slug) — the same slug must exist in zh, en, es and vi.
 CREATE TABLE IF NOT EXISTS articles (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  slug TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL,
   lang TEXT NOT NULL DEFAULT 'zh',
   title TEXT NOT NULL,
   content TEXT NOT NULL DEFAULT '',
@@ -25,7 +27,7 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 CREATE TABLE IF NOT EXISTS products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  slug TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL,
   lang TEXT NOT NULL DEFAULT 'zh',
   title TEXT NOT NULL,
   content TEXT NOT NULL DEFAULT '',
@@ -47,5 +49,7 @@ CREATE TABLE IF NOT EXISTS products (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_articles_slug_lang ON articles(slug, lang);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_products_slug_lang ON products(slug, lang);
 CREATE INDEX IF NOT EXISTS idx_articles_slug_lang ON articles(slug, lang);
 CREATE INDEX IF NOT EXISTS idx_products_slug_lang ON products(slug, lang);

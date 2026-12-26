@@ -25,4 +25,16 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{border:1px solid
 .seo-panel{position:fixed;top:0;right:0;width:min(420px,92vw);height:100%;background:#fff;border-left:3px solid var(--ink);padding:20px;overflow:auto;z-index:50;box-shadow:-8px 0 24px rgba(0,0,0,.2)}
 .seo-panel[hidden]{display:none}.score{font-family:'Anton';font-size:64px}.pass{color:#1a7a2e}.fail{color:var(--accent)}
 @media(max-width:760px){.grid3,.grid2{grid-template-columns:1fr}nav{display:none}}
+/* v2: editorial variation (de-AI) — sections do not all look the same */
+.hero .sub{font-size:22px;font-weight:600;max-width:720px}
+.rule-dash{border-top:2px dashed var(--ink)}
+.rule-dot{border-top:3px dotted var(--accent)}
+.rule-thick{border-top:6px solid var(--ink)}
+.stagger1{transform:translateY(10px)}.stagger2{transform:translateY(-6px)}
+@media(max-width:760px){.stagger1,.stagger2{transform:none}}
+.langswitch{display:flex;gap:4px;margin-left:8px}.langswitch a{border:2px solid var(--ink);padding:3px 8px;text-decoration:none;font-weight:800;font-size:12px;background:#fff}.langswitch a.on{background:var(--ink);color:#fff}
+.drop{position:relative;display:inline-block}.dropmenu{display:none;position:absolute;top:100%;left:0;background:#fff;border:2px solid var(--ink);min-width:180px;z-index:30}.dropmenu a{display:block;padding:8px 12px}.drop:hover .dropmenu,.drop:focus-within .dropmenu{display:block}
+fieldset{border:2px solid var(--ink);margin:4px 0 12px;padding:12px}legend{font-weight:800;font-size:13px}
+.check{display:block;font-weight:400;font-size:14px;margin:2px 0}
+.black fieldset{border-color:var(--cream)}.black input,.black textarea,.black select{background:#fff;color:var(--ink)}
 `;

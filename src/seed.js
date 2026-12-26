@@ -1,68 +1,11 @@
-// Seed data — all copy is placeholder/template copy, written for this template.
-// Services follow the Chimapp structure (4 service areas + FAQ-style Q&A)
-// but every sentence is rewritten here. Articles/products are seeded in zh + en.
-export const seedServices = [
-  { id: "software", n: "01",
-    titleZh: "軟體開發與系統維護", titleEn: "Software Development & Maintenance",
-    bodyZh: "為團隊開發網站與手機應用，也照顧已經在跑的系統。想導入 AI 時，我們先從日常工作裡最花時間的那一步開始看。",
-    bodyEn: "We build websites and apps for teams, and look after the systems already running. When AI comes in, we start from the most time-consuming step in daily work.",
-    faqsZh: [
-      ["可以分階段改版嗎？", "可以。先確認要保留的內容、網址與功能，再依優先順序分段上線、測試、切換。"],
-      ["如何串接既有系統？", "先確認 API、資料欄位與權限，再約定更新頻率、出錯時的處理方式與後續維護分工。"],
-      ["洽詢前要準備什麼？", "有網站的話先提供網址，再說明使用對象、想改的地方與預計上線時間。"]],
-    faqsEn: [
-      ["Can we rebuild in phases?", "Yes. We first agree what content, URLs and features to keep, then ship in priority order, testing each step."],
-      ["How do you connect to existing systems?", "We start with the API, fields and permissions, then agree update frequency, error handling and who maintains what."],
-      ["What should we prepare before a quote?", "Share your current site URL if you have one, who uses it, what you want to change, and your target launch date."]] },
-  { id: "app", n: "02",
-    titleZh: "App 開發", titleEn: "App Development",
-    bodyZh: "開發 iOS 與 Android App，也協助測試與上架。先了解使用者與裝置，再規劃流程、後台串接與版本更新。",
-    bodyEn: "We build iOS and Android apps and help with testing and store submission. We start from users and devices, then plan the flow, admin integration and updates.",
-    faqsZh: [
-      ["適合做 App 還是行動網站？", "先看使用頻率與需要的手機功能，再比較安裝門檻與長期維護成本，一起決定。"],
-      ["原生或跨平台怎麼選？", "原生可用 Swift 或 Kotlin；跨平台可評估 Flutter 或 React Native，取決於裝置功能與維護方式。"],
-      ["如何測試與上架？", "先確認支援的裝置與系統版本，完成測試後，一起準備商店資料與送審帳號。"]],
-    faqsEn: [
-      ["App or mobile website?", "It depends on usage frequency and the phone features you need. We compare install friction and long-term cost together."],
-      ["Native or cross-platform?", "Native with Swift or Kotlin, or cross-platform with Flutter or React Native — decided by device features and maintenance."],
-      ["How do testing and submission work?", "We confirm supported devices and OS versions, test, then prepare store listings and submission accounts together."]] },
-  { id: "ai", n: "03",
-    titleZh: "AI 導入", titleEn: "AI Adoption",
-    bodyZh: "先評估 AI 能幫上什麼忙，再把合適的功能接進現有軟體。先釐清想改善的工作、資料限制與驗收方式。",
-    bodyEn: "We first assess where AI can actually help, then connect the right features into your existing software — starting from the work to improve, data limits and acceptance criteria.",
-    faqsZh: [
-      ["怎麼判斷是否適合導入？", "先挑一個範圍小、可驗證的需求，確認目標、可用資料與可接受的誤差，再決定是否擴大。"],
-      ["怎麼評估品質？", "先和熟悉業務的人訂好驗收標準，再檢查結果是否穩定、容易錯在哪裡、哪些情況需要人工覆核。"],
-      ["模型如何選擇？", "模型 API、代管服務與自建部署都可以評估，比較時看資料位置、權限控管、反應時間與成本。"]],
-    faqsEn: [
-      ["How do we know if AI fits?", "Start with one small, verifiable need. Confirm the goal, available data and acceptable error before scaling."],
-      ["How is quality judged?", "Set acceptance criteria with someone who knows the work, then check consistency, common mistakes and when a human must review."],
-      ["How is a model chosen?", "Model APIs, hosted services and self-hosting are all on the table — compared on data location, access control, latency and cost."]] },
-  { id: "takeover", n: "04",
-    titleZh: "系統接手維運", titleEn: "System Takeover & Maintenance",
-    bodyZh: "接手既有系統，負責監控、排查異常與更新。先了解系統怎麼運作、由誰維護，再一起確認監控項目與聯絡窗口。",
-    bodyEn: "We take over existing systems — monitoring, troubleshooting and updates. First we learn how the system runs and who maintains it, then agree monitoring items and contacts.",
-    faqsZh: [
-      ["可以接手既有系統嗎？", "可以。先看交接資料，核對程式碼、部署步驟、主機與權限，再列出交接清單、確認分工。"],
-      ["如何排查異常？", "先確認何時發生、影響誰、最近改過什麼，再比對紀錄；修正後驗證恢復情形，並約定追蹤方式。"],
-      ["如何約定支援範圍？", "先說清楚哪些系統需要支援，再一起約定支援時段、通知管道與變更流程。"]],
-    faqsEn: [
-      ["Can you take over an existing system?", "Yes. We review the handover material, check code, deployment, hosting and permissions, then list the handover and responsibilities."],
-      ["How are incidents investigated?", "We confirm when it happened, who is affected and what changed recently, compare logs, verify the fix, then agree how to follow up."],
-      ["How is support scope agreed?", "First list which systems need support, then agree support hours, notification channels and change process."]] }
-];
-
-export const seedPortfolio = [
-  { n: "01", catZh: "官網改版", catEn: "Website Redesign", titleZh: "品牌官網改版", titleEn: "Brand Website Redesign", year: "2026" },
-  { n: "02", catZh: "App 產品", catEn: "App Product", titleZh: "預約 App 上線", titleEn: "Booking App Launch", year: "2026" },
-  { n: "03", catZh: "AI 導入", catEn: "AI Adoption", titleZh: "AI 客服助手導入", titleEn: "AI Support Assistant", year: "2025" },
-  { n: "04", catZh: "系統維運", catEn: "Maintenance", titleZh: "舊系統接手與穩定化", titleEn: "Legacy System Takeover", year: "2025" }
-];
-
-function art(slug, zh, en) {
+// Seed data — articles and products in zh / en / es / vi.
+// Services, groups, process, FAQs and pages live in src/content.js.
+function art(slug, zh, en, es, vi) {
   return [
     { slug, lang: "zh", status: "published", ...zh },
-    { slug, lang: "en", status: "published", ...en }
+    { slug, lang: "en", status: "published", ...en },
+    { slug, lang: "es", status: "published", ...es },
+    { slug, lang: "vi", status: "published", ...vi }
   ];
 }
 export const seedArticles = [
@@ -76,7 +19,17 @@ export const seedArticles = [
     content: "## Why a checklist helps\n\nWhat gets missed before launch is rarely the design — it is the SEO basics. A title that is too long, an empty description, images without alt text: search engines see all of it.\n\n## What to check\n\nStart with the title: does it contain your main keyword, and is it 30 to 60 characters? Then the description: 120 to 160 characters, and does it say what problem this article solves?\n\n## Where keywords go\n\nShort-tail keywords go in the title and first paragraph; long-tail keywords go in subheadings and body text. Never write a sentence readers cannot understand just to fit a keyword in.\n\n## Images and links\n\nEvery image needs alt text describing what it shows. Link articles to each other so readers and search engines can follow a topic.",
     meta_title: "Website SEO Checklist: Run It Before You Publish", meta_description: "Title, description, keywords, image alt text, internal links — a 10-minute website SEO checklist to run before launch.",
     keywords_short: "website SEO, SEO checklist, studio SEO", keywords_long: "website SEO checklist before launch, small studio website SEO setup, how to write SEO title and description",
-    og_title: "Website SEO Checklist", og_description: "A 10-minute SEO checklist to run before launch.", cover_alt: "A website checklist on a laptop" }),
+    og_title: "Website SEO Checklist", og_description: "A 10-minute SEO checklist to run before launch.", cover_alt: "A website checklist on a laptop" },
+  { title: "Lista de verificación SEO: revísala antes de publicar", excerpt: "Título, descripción, palabras clave, texto alt de imágenes y enlaces internos: una lista que se revisa en 10 minutos antes del lanzamiento.",
+    content: "## Por qué ayuda una lista de verificación\n\nLo que se pasa por alto antes del lanzamiento rara vez es el diseño: son los conceptos básicos de SEO. Un título demasiado largo, una descripción vacía, imágenes sin texto alt: los buscadores lo ven todo.\n\n## Qué revisar\n\nEmpieza por el título: ¿contiene tu palabra clave principal y tiene entre 30 y 60 caracteres? Luego la descripción: entre 120 y 160 caracteres, ¿y dice qué problema resuelve este artículo?\n\n## Dónde van las palabras clave\n\nLas palabras clave cortas van en el título y el primer párrafo; las de cola larga, en los subtítulos y el texto. Nunca escribas una frase que los lectores no entiendan solo para meter una palabra clave.\n\n## Imágenes y enlaces\n\nCada imagen necesita texto alt que describa lo que muestra. Enlaza los artículos entre sí para que lectores y buscadores puedan seguir un tema.",
+    meta_title: "Lista de verificación SEO: revísala antes de publicar", meta_description: "Título, descripción, palabras clave, texto alt e enlaces internos: una lista de verificación SEO de 10 minutos antes del lanzamiento.",
+    keywords_short: "SEO web, lista de verificación SEO, SEO de estudio", keywords_long: "lista de verificación SEO antes del lanzamiento, configuración SEO para estudio pequeño, cómo escribir título y descripción SEO",
+    og_title: "Lista de verificación SEO", og_description: "Una lista de verificación SEO de 10 minutos antes del lanzamiento.", cover_alt: "Una lista de verificación web en una laptop" },
+  { title: "Danh sách kiểm tra SEO: rà soát trước khi đăng", excerpt: "Tiêu đề, mô tả, từ khóa, alt ảnh, liên kết nội bộ — danh sách rà soát trong 10 phút trước khi ra mắt.",
+    content: "## Vì sao cần danh sách kiểm tra\n\nThứ hay bị sót trước khi ra mắt hiếm khi là thiết kế — mà là những điều cơ bản của SEO. Tiêu đề quá dài, mô tả trống, ảnh không có alt: công cụ tìm kiếm đều thấy hết.\n\n## Kiểm tra những gì\n\nBắt đầu với tiêu đề: có chứa từ khóa chính không, dài 30 đến 60 ký tự không? Rồi đến mô tả: 120 đến 160 ký tự, và có nói rõ bài này giải quyết vấn đề gì không?\n\n## Đặt từ khóa ở đâu\n\nTừ khóa ngắn đặt ở tiêu đề và đoạn đầu; từ khóa dài đặt ở tiêu đề phụ và nội dung. Đừng viết câu người đọc không hiểu chỉ để nhét từ khóa vào.\n\n## Ảnh và liên kết\n\nMỗi ảnh cần alt mô tả nội dung ảnh. Liên kết các bài với nhau để người đọc và công cụ tìm kiếm đi theo chủ đề.",
+    meta_title: "Danh sách kiểm tra SEO: rà soát trước khi đăng", meta_description: "Tiêu đề, mô tả, từ khóa, alt ảnh, liên kết nội bộ — danh sách kiểm tra SEO 10 phút trước khi ra mắt.",
+    keywords_short: "SEO website, danh sách kiểm tra SEO, SEO studio", keywords_long: "danh sách kiểm tra SEO trước khi ra mắt, thiết lập SEO website cho studio nhỏ, cách viết tiêu đề và mô tả SEO",
+    og_title: "Danh sách kiểm tra SEO", og_description: "Danh sách kiểm tra SEO 10 phút trước khi ra mắt.", cover_alt: "Danh sách kiểm tra website trên laptop" }),
   ...art("from-digital-to-ai", {
     title: "從數位轉型到 AI 轉型：工作室的第一步", excerpt: "不用一次換掉所有流程。先挑一個範圍小、可驗證的需求，做出成果再擴大。",
     content: "## 先從一個小需求開始\n\n數位轉型是把流程搬上線，AI 轉型是讓機器接手重複的工作。兩者不需要一次完成，先挑一個範圍小、可驗證的需求就好。\n\n## 怎麼挑第一個題目\n\n找團隊每天都在做、又最花時間的那一步。確認目標、可用資料與可接受的誤差，再決定要不要擴大。\n\n## 驗收比導入重要\n\n開始之前，先和熟悉業務的人訂好驗收標準。結果要怎麼算對、哪些情況需要人工覆核，都先說清楚，AI 才不會變成新的負擔。",
@@ -87,7 +40,17 @@ export const seedArticles = [
     content: "## Start with one small need\n\nDigital transformation moves processes online; AI transformation lets machines take over repetitive work. Neither has to happen all at once — pick one small, verifiable need.\n\n## How to pick the first project\n\nFind the step your team does every day that costs the most time. Confirm the goal, the data you can use and the error you can accept, then decide whether to scale.\n\n## Acceptance matters more than adoption\n\nBefore you start, set acceptance criteria with someone who knows the work. Agree what counts as correct and when a human must review, so AI does not become a new burden.",
     meta_title: "From Digital to AI: A Studio's First Step", meta_description: "You do not have to replace every process at once. Pick one small, verifiable need, prove it works, then scale.",
     keywords_short: "digital transformation, AI transformation, AI adoption", keywords_long: "small studio AI transformation first step, from digital to AI transformation, where to start AI adoption",
-    og_title: "From Digital to AI", og_description: "Pick one small need, prove it, then scale.", cover_alt: "A team discussing a transformation plan" }),
+    og_title: "From Digital to AI", og_description: "Pick one small need, prove it, then scale.", cover_alt: "A team discussing a transformation plan" },
+  { title: "De lo digital a la IA: el primer paso de un estudio", excerpt: "No tienes que reemplazar todos los procesos a la vez. Elige una necesidad pequeña y verificable, demuestra que funciona y luego escala.",
+    content: "## Empieza con una necesidad pequeña\n\nLa transformación digital pone los procesos en línea; la transformación con IA deja que las máquinas se encarguen del trabajo repetitivo. Ninguna tiene que hacerse de una vez: elige una necesidad pequeña y verificable.\n\n## Cómo elegir el primer proyecto\n\nBusca el paso que tu equipo hace todos los días y que más tiempo cuesta. Confirma el objetivo, los datos que puedes usar y el error aceptable, y luego decide si escalar.\n\n## La aceptación importa más que la adopción\n\nAntes de empezar, define criterios de aceptación con alguien que conozca el trabajo. Acuerda qué cuenta como correcto y cuándo debe revisar un humano, para que la IA no se convierta en una carga nueva.",
+    meta_title: "De lo digital a la IA: el primer paso de un estudio", meta_description: "No tienes que reemplazar todos los procesos a la vez. Elige una necesidad pequeña y verificable, demuestra que funciona y luego escala.",
+    keywords_short: "transformación digital, transformación con IA, adopción de IA", keywords_long: "primer paso de transformación con IA para estudio pequeño, de lo digital a la IA, por dónde empezar con la IA",
+    og_title: "De lo digital a la IA", og_description: "Elige una necesidad pequeña, demuéstrala y luego escala.", cover_alt: "Un equipo discutiendo un plan de transformación" },
+  { title: "Từ số hóa đến AI: bước đầu tiên của studio", excerpt: "Không cần thay toàn bộ quy trình một lúc. Chọn một nhu cầu nhỏ, kiểm chứng được, làm ra kết quả rồi mới mở rộng.",
+    content: "## Bắt đầu từ một nhu cầu nhỏ\n\nChuyển đổi số là đưa quy trình lên trực tuyến; chuyển đổi AI là để máy làm thay công việc lặp lại. Cả hai không cần làm một lúc — chỉ cần chọn một nhu cầu nhỏ, kiểm chứng được.\n\n## Chọn dự án đầu tiên thế nào\n\nTìm bước mà đội của bạn làm mỗi ngày và tốn nhiều thời gian nhất. Xác nhận mục tiêu, dữ liệu có thể dùng và sai số chấp nhận được, rồi mới quyết định mở rộng.\n\n## Nghiệm thu quan trọng hơn triển khai\n\nTrước khi bắt đầu, đặt tiêu chí nghiệm thu cùng người hiểu rõ công việc. Thống nhất thế nào là đúng và khi nào cần con người kiểm tra, để AI không trở thành gánh nặng mới.",
+    meta_title: "Từ số hóa đến AI: bước đầu tiên của studio", meta_description: "Không cần thay toàn bộ quy trình một lúc. Chọn một nhu cầu nhỏ, kiểm chứng được, làm ra kết quả rồi mới mở rộng.",
+    keywords_short: "chuyển đổi số, chuyển đổi AI, ứng dụng AI", keywords_long: "bước đầu tiên chuyển đổi AI cho studio nhỏ, từ số hóa đến AI, bắt đầu ứng dụng AI từ đâu",
+    og_title: "Từ số hóa đến AI", og_description: "Chọn một nhu cầu nhỏ, chứng minh rồi mới mở rộng.", cover_alt: "Đội ngũ thảo luận kế hoạch chuyển đổi" }),
   ...art("how-to-brief-a-studio", {
     title: "如何跟工作室溝通需求：洽詢前準備的三件事", excerpt: "說清楚誰會用、想改什麼、何時上線，報價與時程都會快很多。",
     content: "## 第一件：誰會用\n\n先說清楚使用者是誰。內部團隊、顧客、還是合作夥伴？使用者不同，流程與後台設計就不同。\n\n## 第二件：想改什麼\n\n列出最想改的三件事就好，不用一次寫完所有細節。優先順序清楚，工作室才能先做最有價值的部分。\n\n## 第三件：何時上線\n\n給一個預計上線時間，時程與分階段上線的安排才排得出來。有明確日期，溝通會快很多。",
@@ -98,53 +61,101 @@ export const seedArticles = [
     content: "## First: who will use it\n\nSay who the users are. Your internal team, your customers, or partners? Different users mean different flows and admin design.\n\n## Second: what you want to change\n\nList the top three things you want to change. You do not need every detail at once — clear priorities let the studio build the most valuable part first.\n\n## Third: when it must launch\n\nGive a target launch date so the schedule and phased rollout can be planned. A clear date makes the whole conversation faster.",
     meta_title: "How to Brief a Studio: Three Things to Prepare", meta_description: "Say who will use it, what you want to change and when it must launch — quotes and timelines get much faster.",
     keywords_short: "studio brief, client brief, website quote", keywords_long: "how to brief a studio for a website, what to prepare before contacting a studio, what a website quote needs",
-    og_title: "How to Brief a Studio", og_description: "Three things that make quotes and timelines faster.", cover_alt: "A client meeting with a studio" })
+    og_title: "How to Brief a Studio", og_description: "Three things that make quotes and timelines faster.", cover_alt: "A client meeting with a studio" },
+  { title: "Cómo encargar un proyecto a un estudio: tres cosas para preparar", excerpt: "Di quién lo usará, qué quieres cambiar y cuándo debe lanzarse: las cotizaciones y los plazos serán mucho más rápidos.",
+    content: "## Primero: quién lo usará\n\nDi quiénes son los usuarios. ¿Tu equipo interno, tus clientes o tus socios? Usuarios distintos significan flujos y paneles distintos.\n\n## Segundo: qué quieres cambiar\n\nEnumera las tres cosas que más quieres cambiar. No necesitas todos los detalles de una vez: con prioridades claras, el estudio construye primero la parte más valiosa.\n\n## Tercero: cuándo debe lanzarse\n\nDa una fecha objetivo de lanzamiento para poder planificar el cronograma y la entrega por fases. Una fecha clara hace que toda la conversación sea más rápida.",
+    meta_title: "Cómo encargar un proyecto a un estudio: tres cosas para preparar", meta_description: "Di quién lo usará, qué quieres cambiar y cuándo debe lanzarse: las cotizaciones y los plazos serán mucho más rápidos.",
+    keywords_short: "encargo a estudio, brief de cliente, cotización web", keywords_long: "cómo encargar un sitio web a un estudio, qué preparar antes de contactar a un estudio, qué necesita una cotización web",
+    og_title: "Cómo encargar un proyecto a un estudio", og_description: "Tres cosas que hacen más rápidas las cotizaciones y los plazos.", cover_alt: "Un cliente en reunión con un estudio" },
+  { title: "Cách trao đổi nhu cầu với studio: ba điều cần chuẩn bị", excerpt: "Nói rõ ai dùng, muốn thay đổi gì và khi nào ra mắt — báo giá và tiến độ sẽ nhanh hơn nhiều.",
+    content: "## Thứ nhất: ai sẽ dùng\n\nNói rõ người dùng là ai. Đội nội bộ, khách hàng hay đối tác? Người dùng khác nhau thì quy trình và trang quản trị cũng khác.\n\n## Thứ hai: muốn thay đổi gì\n\nLiệt kê ba điều muốn thay đổi nhất là đủ, không cần viết hết mọi chi tiết một lúc. Ưu tiên rõ ràng thì studio mới làm phần có giá trị nhất trước.\n\n## Thứ ba: khi nào ra mắt\n\nĐưa ra ngày ra mắt dự kiến để xếp lịch và giao theo giai đoạn. Có ngày rõ ràng thì trao đổi nhanh hơn nhiều.",
+    meta_title: "Cách trao đổi nhu cầu với studio: ba điều cần chuẩn bị", meta_description: "Nói rõ ai dùng, muốn thay đổi gì và khi nào ra mắt — báo giá và tiến độ sẽ nhanh hơn nhiều.",
+    keywords_short: "trao đổi với studio, brief khách hàng, báo giá website", keywords_long: "cách trao đổi nhu cầu website với studio, chuẩn bị gì trước khi liên hệ studio, báo giá website cần thông tin gì",
+    og_title: "Cách trao đổi nhu cầu với studio", og_description: "Ba điều giúp báo giá và tiến độ nhanh hơn.", cover_alt: "Khách hàng họp với studio" })
 ];
 
-function prod(slug, zh, en) {
+function prod(slug, zh, en, es, vi) {
   return [
     { slug, lang: "zh", status: "published", ...zh },
-    { slug, lang: "en", status: "published", ...en }
+    { slug, lang: "en", status: "published", ...en },
+    { slug, lang: "es", status: "published", ...es },
+    { slug, lang: "vi", status: "published", ...vi }
   ];
 }
 export const seedProducts = [
   ...prod("studio-website-template", {
     title: "工作室官網套版", excerpt: "服務、作品、文章、產品展示一次到位，後台上架、多語系、SEO 完整設定。",
     content: "## 這個套版包含什麼\n\n首頁服務與作品區塊、文章系統、產品展示頁、聯絡區塊，全部都可以用後台管理。\n\n## 適合誰\n\n適合想快速上線、又不想從零開始的工作室與小型團隊。改一個設定檔就能換上自己的品牌名稱、聯絡方式與價格。\n\n## 沒有購物車\n\n產品只做展示，客人看到喜歡的方案，直接用頁面上的聯絡方式找你談，不經過結帳流程。",
-    price_label: "$1.2K 起", contact_label: "聯絡我們聊聊",
+    price_label: "NT$15,000 起", contact_label: "聯絡我們聊聊",
     meta_title: "工作室官網套版｜服務、作品、文章一次到位", meta_description: "服務、作品、文章、產品展示一次到位，後台上架、多語系、SEO 完整設定。只做展示，不做購物車。",
     keywords_short: "官網套版, 工作室網站, 網站模板", keywords_long: "工作室官網套版推薦, 小型工作室網站模板, 可販售的官網套版",
     og_title: "工作室官網套版", og_description: "服務、作品、文章、產品展示一次到位。", cover_alt: "官網套版首頁示意" },
   { title: "Studio Website Template", excerpt: "Services, portfolio, articles and product showcase in one — admin, multilingual, full SEO setup.",
     content: "## What this template includes\n\nHome services and portfolio sections, an article system, product showcase pages and a contact section — all manageable from the admin.\n\n## Who it is for\n\nStudios and small teams that want to launch fast without starting from zero. Change one config file to apply your own brand name, contact details and pricing.\n\n## No shopping cart\n\nProducts are showcase only. When visitors like a plan, they reach you through the contact details on the page — no checkout flow.",
-    price_label: "From $1.2K", contact_label: "Contact us",
+    price_label: "From NT$15,000", contact_label: "Contact us",
     meta_title: "Studio Website Template | Services, Portfolio, Articles", meta_description: "Services, portfolio, articles and product showcase in one — admin, multilingual, full SEO setup. Showcase only, no cart.",
     keywords_short: "website template, studio website, website theme", keywords_long: "studio website template, small studio website theme, sellable website template",
-    og_title: "Studio Website Template", og_description: "Services, portfolio, articles and showcase in one.", cover_alt: "Template home page preview" }),
+    og_title: "Studio Website Template", og_description: "Services, portfolio, articles and showcase in one.", cover_alt: "Template home page preview" },
+  { title: "Plantilla de sitio web para estudios", excerpt: "Servicios, portafolio, artículos y muestra de productos en uno: panel, multilingüe y SEO completo.",
+    content: "## Qué incluye esta plantilla\n\nSecciones de servicios y portafolio en el inicio, sistema de artículos, páginas de muestra de productos y sección de contacto: todo gestionable desde el panel.\n\n## Para quién es\n\nEstudios y equipos pequeños que quieren lanzar rápido sin empezar de cero. Cambia un archivo de configuración para aplicar tu marca, tus datos de contacto y tus precios.\n\n## Sin carrito de compras\n\nLos productos son solo de muestra. Cuando a un visitante le gusta un plan, te contacta con los datos de la página: no hay proceso de pago.",
+    price_label: "Desde NT$15,000", contact_label: "Contáctanos",
+    meta_title: "Plantilla de sitio web para estudios | Servicios, Portafolio, Artículos", meta_description: "Servicios, portafolio, artículos y muestra de productos en uno: panel, multilingüe y SEO completo. Solo muestra, sin carrito.",
+    keywords_short: "plantilla web, sitio web de estudio, tema web", keywords_long: "plantilla de sitio web para estudio, tema web para estudio pequeño, plantilla web vendible",
+    og_title: "Plantilla de sitio web para estudios", og_description: "Servicios, portafolio, artículos y muestra en uno.", cover_alt: "Vista previa de la página de inicio de la plantilla" },
+  { title: "Mẫu website cho studio", excerpt: "Dịch vụ, dự án, bài viết và trưng bày sản phẩm trong một — trang quản trị, đa ngôn ngữ, SEO đầy đủ.",
+    content: "## Mẫu này gồm những gì\n\nMục dịch vụ và dự án ở trang chủ, hệ thống bài viết, trang trưng bày sản phẩm và mục liên hệ — tất cả quản lý được từ trang quản trị.\n\n## Dành cho ai\n\nStudio và đội nhỏ muốn ra mắt nhanh mà không bắt đầu từ con số 0. Đổi một tệp cấu hình là áp dụng được tên thương hiệu, thông tin liên hệ và giá của bạn.\n\n## Không có giỏ hàng\n\nSản phẩm chỉ để trưng bày. Khách thích gói nào thì liên hệ qua thông tin trên trang — không qua quy trình thanh toán.",
+    price_label: "Từ NT$15,000", contact_label: "Liên hệ với chúng tôi",
+    meta_title: "Mẫu website cho studio | Dịch vụ, Dự án, Bài viết", meta_description: "Dịch vụ, dự án, bài viết và trưng bày sản phẩm trong một — trang quản trị, đa ngôn ngữ, SEO đầy đủ. Chỉ trưng bày, không giỏ hàng.",
+    keywords_short: "mẫu website, website studio, giao diện website", keywords_long: "mẫu website cho studio, giao diện website cho studio nhỏ, mẫu website bán được",
+    og_title: "Mẫu website cho studio", og_description: "Dịch vụ, dự án, bài viết và trưng bày trong một.", cover_alt: "Xem trước trang chủ của mẫu" }),
   ...prod("brand-identity-kit", {
     title: "品牌識別套組", excerpt: "名稱、標語、配色、字體一次定稿，官網、社群、簡報都能直接沿用。",
     content: "## 包含什麼\n\n品牌名稱與標語、主色與輔助色、標題與內文字體建議，以及社群頭像與封面的尺寸規範。\n\n## 怎麼使用\n\n定稿後直接套用到官網設定檔，整站配色與字體一次更新，不用逐頁修改。",
-    price_label: "$0.8K 起", contact_label: "聯絡我們聊聊",
+    price_label: "NT$15,000 起", contact_label: "聯絡我們聊聊",
     meta_title: "品牌識別套組｜名稱、配色、字體一次定稿", meta_description: "名稱、標語、配色、字體一次定稿，官網、社群、簡報都能直接沿用。",
     keywords_short: "品牌識別, 品牌設計, 品牌套組", keywords_long: "小型工作室品牌識別套組, 品牌配色字體定稿怎麼做",
     og_title: "品牌識別套組", og_description: "名稱、配色、字體一次定稿。", cover_alt: "品牌識別色票與字體" },
   { title: "Brand Identity Kit", excerpt: "Name, tagline, colours and type, settled once — reuse them across your site, socials and decks.",
     content: "## What is included\n\nBrand name and tagline, primary and supporting colours, heading and body type recommendations, and size specs for social avatars and covers.\n\n## How to use it\n\nOnce settled, apply it to the site config and the whole site updates its colours and type at once — no page-by-page edits.",
-    price_label: "From $0.8K", contact_label: "Contact us",
+    price_label: "From NT$15,000", contact_label: "Contact us",
     meta_title: "Brand Identity Kit | Name, Colours, Type Settled Once", meta_description: "Name, tagline, colours and type, settled once — reuse them across your site, socials and decks.",
     keywords_short: "brand identity, brand design, brand kit", keywords_long: "small studio brand identity kit, how to settle brand colours and type",
-    og_title: "Brand Identity Kit", og_description: "Name, colours and type, settled once.", cover_alt: "Brand colour swatches and type" }),
+    og_title: "Brand Identity Kit", og_description: "Name, colours and type, settled once.", cover_alt: "Brand colour swatches and type" },
+  { title: "Kit de identidad de marca", excerpt: "Nombre, eslogan, colores y tipografía, definidos una vez: úsalos en tu sitio, redes y presentaciones.",
+    content: "## Qué incluye\n\nNombre de marca y eslogan, colores principales y de apoyo, recomendaciones de tipografía para títulos y texto, y medidas para avatares y portadas sociales.\n\n## Cómo se usa\n\nUna vez definido, se aplica a la configuración del sitio y todo el sitio actualiza sus colores y tipografía a la vez, sin editar página por página.",
+    price_label: "Desde NT$15,000", contact_label: "Contáctanos",
+    meta_title: "Kit de identidad de marca | Nombre, Colores, Tipografía de una vez", meta_description: "Nombre, eslogan, colores y tipografía, definidos una vez: úsalos en tu sitio, redes y presentaciones.",
+    keywords_short: "identidad de marca, diseño de marca, kit de marca", keywords_long: "kit de identidad de marca para estudio pequeño, cómo definir colores y tipografía de marca",
+    og_title: "Kit de identidad de marca", og_description: "Nombre, colores y tipografía, definidos una vez.", cover_alt: "Muestras de color y tipografía de marca" },
+  { title: "Bộ nhận diện thương hiệu", excerpt: "Tên, khẩu hiệu, màu sắc và phông chữ, chốt một lần — dùng chung cho website, mạng xã hội và thuyết trình.",
+    content: "## Gồm những gì\n\nTên thương hiệu và khẩu hiệu, màu chính và màu phụ, gợi ý phông chữ tiêu đề và nội dung, cùng kích thước ảnh đại diện và ảnh bìa mạng xã hội.\n\n## Cách dùng\n\nChốt xong thì áp dụng vào cấu hình website, toàn bộ website cập nhật màu sắc và phông chữ cùng lúc — không cần sửa từng trang.",
+    price_label: "Từ NT$15,000", contact_label: "Liên hệ với chúng tôi",
+    meta_title: "Bộ nhận diện thương hiệu | Tên, Màu sắc, Phông chữ chốt một lần", meta_description: "Tên, khẩu hiệu, màu sắc và phông chữ, chốt một lần — dùng chung cho website, mạng xã hội và thuyết trình.",
+    keywords_short: "nhận diện thương hiệu, thiết kế thương hiệu, bộ thương hiệu", keywords_long: "bộ nhận diện thương hiệu cho studio nhỏ, cách chốt màu sắc và phông chữ thương hiệu",
+    og_title: "Bộ nhận diện thương hiệu", og_description: "Tên, màu sắc và phông chữ, chốt một lần.", cover_alt: "Bảng màu và phông chữ thương hiệu" }),
   ...prod("ai-content-starter", {
     title: "AI 內容啟動包", excerpt: "文章架構、關鍵字清單、SEO 檢查表一次給齊，後台照著填就能發文。",
     content: "## 包含什麼\n\n三篇範例文章架構、每篇的短尾與長尾關鍵字建議，以及上線前 SEO 檢查表。\n\n## 怎麼使用\n\n在後台新增文章時，照著架構填寫標題、內文與關鍵字，再用旁邊的 AI 優化建議面板檢查一次，就能發布。",
-    price_label: "$0.5K 起", contact_label: "聯絡我們聊聊",
+    price_label: "NT$6,000 起", contact_label: "聯絡我們聊聊",
     meta_title: "AI 內容啟動包｜文章架構與關鍵字一次給齊", meta_description: "文章架構、關鍵字清單、SEO 檢查表一次給齊，後台照著填就能發文。",
     keywords_short: "AI 內容, 內容行銷, SEO 文章", keywords_long: "AI 內容啟動包是什麼, 工作室文章 SEO 關鍵字怎麼選",
     og_title: "AI 內容啟動包", og_description: "文章架構、關鍵字、檢查表一次給齊。", cover_alt: "內容啟動包文件示意" },
   { title: "AI Content Starter Pack", excerpt: "Article outlines, keyword lists and an SEO checklist — fill them in from the admin and publish.",
     content: "## What is included\n\nOutlines for three example articles, short-tail and long-tail keyword suggestions for each, and a pre-publish SEO checklist.\n\n## How to use it\n\nWhen you add an article in the admin, follow the outline for title, body and keywords, then check it once with the AI suggestions panel before publishing.",
-    price_label: "From $0.5K", contact_label: "Contact us",
+    price_label: "From NT$6,000", contact_label: "Contact us",
     meta_title: "AI Content Starter Pack | Outlines & Keywords Included", meta_description: "Article outlines, keyword lists and an SEO checklist — fill them in from the admin and publish.",
     keywords_short: "AI content, content marketing, SEO articles", keywords_long: "AI content starter pack, studio article SEO keywords, how to choose article keywords",
-    og_title: "AI Content Starter Pack", og_description: "Outlines, keywords and checklist in one.", cover_alt: "Content starter pack documents" })
+    og_title: "AI Content Starter Pack", og_description: "Outlines, keywords and checklist in one.", cover_alt: "Content starter pack documents" },
+  { title: "Paquete inicial de contenido con IA", excerpt: "Esquemas de artículos, listas de palabras clave y lista de verificación SEO: complétalos en el panel y publica.",
+    content: "## Qué incluye\n\nEsquemas para tres artículos de ejemplo, sugerencias de palabras clave cortas y de cola larga para cada uno, y una lista de verificación SEO previa a la publicación.\n\n## Cómo se usa\n\nCuando agregues un artículo en el panel, sigue el esquema para el título, el texto y las palabras clave, y revísalo una vez con el panel de sugerencias de IA antes de publicar.",
+    price_label: "Desde NT$6,000", contact_label: "Contáctanos",
+    meta_title: "Paquete inicial de contenido con IA | Esquemas y palabras clave incluidos", meta_description: "Esquemas de artículos, listas de palabras clave y lista de verificación SEO: complétalos en el panel y publica.",
+    keywords_short: "contenido con IA, marketing de contenido, artículos SEO", keywords_long: "paquete inicial de contenido con IA, palabras clave SEO para artículos de estudio, cómo elegir palabras clave de artículos",
+    og_title: "Paquete inicial de contenido con IA", og_description: "Esquemas, palabras clave y lista de verificación en uno.", cover_alt: "Documentos del paquete inicial de contenido" },
+  { title: "Gói khởi động nội dung AI", excerpt: "Dàn ý bài viết, danh sách từ khóa và danh sách kiểm tra SEO — điền từ trang quản trị rồi đăng.",
+    content: "## Gồm những gì\n\nDàn ý cho ba bài viết mẫu, gợi ý từ khóa ngắn và từ khóa dài cho từng bài, cùng danh sách kiểm tra SEO trước khi đăng.\n\n## Cách dùng\n\nKhi thêm bài viết trong trang quản trị, làm theo dàn ý để điền tiêu đề, nội dung và từ khóa, rồi kiểm tra một lần bằng bảng gợi ý AI trước khi đăng.",
+    price_label: "Từ NT$6,000", contact_label: "Liên hệ với chúng tôi",
+    meta_title: "Gói khởi động nội dung AI | Dàn ý & từ khóa đầy đủ", meta_description: "Dàn ý bài viết, danh sách từ khóa và danh sách kiểm tra SEO — điền từ trang quản trị rồi đăng.",
+    keywords_short: "nội dung AI, marketing nội dung, bài viết SEO", keywords_long: "gói khởi động nội dung AI, từ khóa SEO cho bài viết studio, cách chọn từ khóa bài viết",
+    og_title: "Gói khởi động nội dung AI", og_description: "Dàn ý, từ khóa và danh sách kiểm tra trong một.", cover_alt: "Tài liệu gói khởi động nội dung" })
 ];
