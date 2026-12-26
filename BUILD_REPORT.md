@@ -359,3 +359,129 @@ https://raw.githubusercontent.com/06Cata/bcstudio/main/migrations/0002_v2.sql
 live site shows the full zh catalogue + all pages, and en/es/vi
 article/product detail pages 404. The Workers service does not run
 migrations on git push, so pushing this file alone changes nothing live.
+
+---
+
+# v2.4 — Migration 0002 corrected for the REAL live products table (2026-12-26)
+
+## What v2.3 got wrong
+
+v2.3's articles section was correct, but its products section assumed
+products had title/body/hero_image_url/hero_image_alt/published_at and
+would have failed on `COALESCE(title, '')` and silently dropped
+name/description/image_url/image_alt/price_cents/currency. The browser
+correctly refused to run it and changed nothing on live. The assumption
+— products carry the same five live-only columns as articles — was
+wrong; the two tables were hand-built differently.
+
+The exact live schema this time came from read-only PRAGMA queries in
+the D1 console (2026-12-26 21:09 CST), not from guessing:
+
+- Live `products`, 28 columns: id, slug TEXT NOT NULL, lang, **name**,
+  **description**, **image_url**, **image_alt**, **price_cents** NULL,
+  **currency** DEFAULT 'TWD', sort_order, created_at, updated_at,
+  status DEFAULT 'published', content, excerpt, price_label,
+  contact_label, meta_title, meta_description, keywords_short,
+  keywords_long, og_title, og_description, og_image, canonical_url,
+  noindex, cover_image, cover_alt. NO title, NO body, NO hero_image_url,
+  NO hero_image_alt, NO published_at. Indexes: uq_products_slug_lang,
+  idx_products_lang_sort, sqlite_autoindex_products_1 (single-column
+  slug UNIQUE — the blocker). 3 rows, all zh, published.
+- Live `articles` (25 cols, as in v2.3) and pages (18) / settings (2) /
+  inquiries (13) confirmed unchanged.
+
+## Products: what the app actually reads (verified in repo code)
+
+Checked `src/store.js` (FIELDS / PRODUCT_FIELDS), `src/seed.js`
+(seedProducts), `src/views.js` (homePage / listPage / detailPage),
+`src/app.js` (admin save), `src/seo.js` (jsonLdProduct): the app uses
+ONLY **title, content, excerpt, price_label, contact_label, cover_image,
+cover_alt** (+ SEO fields, status, slug, lang) for a product. It NEVER
+reads name, description, image_url, image_alt, price_cents, currency,
+body, hero_image_url, hero_image_alt or published_at. Consequence on
+live today: a product row has no `title` column, so the front renders
+an empty title (`store.row()` fills missing fields with `""`) even
+though the row exists and is published. This is a second live bug 0002
+fixes, alongside the slug UNIQUE.
+
+## Fix (migrations/0002_v2.sql revised in place, + this note)
+
+- The rebuild copy lists ONLY columns present in BOTH the live table
+  and the repo table, so it cannot fail with "no such column" on
+  either. `title` is deliberately not copied in the INSERT — live has
+  no title column.
+- `products_new.title` gets `DEFAULT ''`: without it the INSERT (which
+  omits title) violates NOT NULL and `OR IGNORE` silently drops every
+  row. Caught by the harness before pushing — the first v2.4 test run
+  showed 0 products after the migration.
+- Every live products column is preserved verbatim (name, description,
+  image_url, image_alt, price_cents incl. NULL, currency, sort_order,
+  plus all shared columns). Nothing live is dropped.
+- App-needed columns are added and mapped from the live equivalents:
+  **title <- name, body <- description, hero_image_url <- image_url,
+  hero_image_alt <- image_alt**. `content` is filled from `description`
+  and `cover_image`/`cover_alt` from `image_url`/`image_alt`, but ONLY
+  where currently empty — a real live value is never overwritten.
+  `published_at` is NOT added to products: live does not have it and
+  the app never reads it.
+- `status` default in the rebuilt products table is the LIVE default
+  ('published'), not the repo default ('draft').
+- Mapping UPDATEs use correlated subqueries with `NULLIF` on the first
+  subquery: when the old table lacks the column, the subquery resolves
+  to the just-added (empty) column on the new table, and plain
+  `COALESCE('', ...)` would stop at `''` instead of falling through to
+  the live equivalent. The first v2.4 test run caught this too — title
+  and body stayed empty until NULLIF was added.
+- Articles section kept from v2.3 (verified correct), including its
+  live-only columns (body, hero_image_url, hero_image_alt,
+  published_at, sort_order).
+- Two live indexes are NOT recreated: `idx_articles_lang_published`
+  and `idx_products_lang_sort`. They die with the old tables and their
+  column lists were not in the verified PRAGMA output, so recreating
+  them would be guessing. No app query depends on them (queries filter
+  lang+status and slug+lang, covered by uq_*_slug_lang and
+  idx_*_slug_lang). Note for future checks: after the rebuild the new
+  table's own (slug, lang) UNIQUE auto-index is named
+  `sqlite_autoindex_<table>_1` — that name alone does NOT mean the
+  single-column slug UNIQUE survived; check the index's columns
+  (must be slug,lang, not slug alone).
+
+## Verification (local, 2026-12-26, node:sqlite harness /tmp/mig24/test.mjs)
+
+- Live-like DB built with the EXACT schemas above (25-col articles,
+  28-col products, 18-col pages, 2-col settings, 13-col inquiries, 3 zh
+  rows each, distinctive values in every column): all 55 statements
+  run clean. zh rows intact with every column value preserved
+  (incl. NULL price_cents / NULL published_at); products title/body/
+  hero mapped from name/description/image; real content/cover kept,
+  empty content/cover fell back to description/image; no *_old tables;
+  no single-column slug auto-index (checked by index columns);
+  uq_*_slug_lang exist; products end with 32 columns (28 live +
+  title/body/hero_image_url/hero_image_alt), articles 25, no
+  `published_at` on products. en/es/vi same-slug inserts work
+  (articles 3 → 12, products 3 → 12); duplicate (slug, lang) still
+  rejected. Full re-run: clean, 12/12 rows, mapped title/body and live
+  columns intact.
+- Fresh DB from the current repo `0001_init.sql`: whole file runs clean;
+  fresh zh title/content/price_label preserved (title is NOT clobbered
+  by the name mapping — old title wins when the old table had one);
+  en same-slug inserts work; re-run clean.
+- `npm run build` passes (dist/worker.js). Local dev server smoke test:
+  `/` 302, `/zh` `/en` `/es` `/vi`, `/zh/articles`, `/zh/products`,
+  `/zh/products/studio-website-template`,
+  `/en/products/studio-website-template`,
+  `/zh/articles/from-digital-to-ai`, `/admin/login`, `/sitemap.xml`,
+  `/robots.txt` all 200.
+- Total: **36 checks passed, 0 failed.**
+
+## Still needs a manual step (NOT done by this push)
+
+Apply the corrected `migrations/0002_v2.sql` (v2.4) to the live D1 —
+raw file:
+https://raw.githubusercontent.com/06Cata/bcstudio/main/migrations/0002_v2.sql
+— via the D1 console (paste the file verbatim, add nothing) or
+`npx wrangler d1 migrations apply studio-db --remote`. Until then the
+live site shows the full zh catalogue + all pages, and en/es/vi
+article/product detail pages 404 — and live product titles render
+empty (no `title` column yet). The Workers service does not run
+migrations on git push, so pushing this file alone changes nothing live.
