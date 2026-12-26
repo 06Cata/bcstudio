@@ -23,10 +23,15 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const l = lang as Lang;
-  const { site } = await getSiteSettings();
+  // The three reads are independent — run them concurrently instead of
+  // three sequential D1 round trips (settings is shared with the layout
+  // and metadata through the React cache above).
+  const [{ site }, articles, products] = await Promise.all([
+    getSiteSettings(),
+    list("articles", l),
+    list("products", l),
+  ]);
   const s = site.sections || {};
-  const articles = await list("articles", l);
-  const products = await list("products", l);
 
   const groupCards = serviceGroups.map((g: any, i: number) => {
     const cats = services.filter((c: any) => g.categoryIds.includes(c.id));

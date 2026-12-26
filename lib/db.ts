@@ -324,7 +324,11 @@ async function saveRow(d1: D1, kind: Kind, data: any): Promise<number> {
 }
 
 // ---- public API ----------------------------------------------------------
-export async function list(kind: Kind, lang: string, onlyPublished = true): Promise<Item[]> {
+// React cache(): generateMetadata and the page component fetch the same
+// rows during one request (e.g. a detail page's get() runs twice) — one
+// D1 read per unique (kind, lang) instead of two. Front reads only;
+// admin writes go through save()/remove() and redirect to a fresh request.
+export const list = cache(async (kind: Kind, lang: string, onlyPublished = true): Promise<Item[]> => {
   const d1 = await getD1();
   if (d1) {
     await ensureSetup(d1);
@@ -335,9 +339,9 @@ export async function list(kind: Kind, lang: string, onlyPublished = true): Prom
   }
   const db = await loadJson();
   return db[kind].filter((r: any) => r.lang === lang && (!onlyPublished || r.status === "published")).map(row).filter((x: Item | null): x is Item => x !== null);
-}
+});
 
-export async function get(kind: Kind, slug: string, lang: string): Promise<Item | null> {
+export const get = cache(async (kind: Kind, slug: string, lang: string): Promise<Item | null> => {
   const d1 = await getD1();
   if (d1) {
     await ensureSetup(d1);
@@ -345,7 +349,7 @@ export async function get(kind: Kind, slug: string, lang: string): Promise<Item 
   }
   const db = await loadJson();
   return row(db[kind].find((r: any) => r.slug === slug && r.lang === lang)) ?? null;
-}
+});
 
 export async function getById(kind: Kind, id: number): Promise<Item | null> {
   const d1 = await getD1();

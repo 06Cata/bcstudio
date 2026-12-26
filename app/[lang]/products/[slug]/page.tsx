@@ -33,9 +33,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const { lang, slug } = await params;
   if (!isLang(lang)) notFound();
   const l = lang as Lang;
-  const it = await get("products", slug, l);
+  const [it, { site }] = await Promise.all([get("products", slug, l), getSiteSettings()]);
   if (!it || it.status !== "published") notFound();
-  const { site } = await getSiteSettings();
   const jsonLd = jsonLdProduct({ title: it.title, description: it.meta_description || it.excerpt, slug, lang: l, siteUrl: siteUrl(), priceLabel: it.price_label });
   const email = site.contactEmail || "";
   return (

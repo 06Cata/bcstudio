@@ -453,4 +453,30 @@ Gmail.
   product / page detail routes 10–23ms; `/admin/login` 200,
   `/admin/database` and `/admin/users` 307 to login when logged out;
   zh/en/es/vi content verified on the right pages.
-- Live re-measurement after deploy: (filled in after the push below).
+- Live re-measurement after deploy (2026-12-26 ~23:32 CST, curl from
+  Muse's VM, commit `80f92f25` confirmed live via the `Loading…` shell):
+  run1 /zh 1.77s, /en 1.61s, /es 1.65s, /vi 1.55s; run2 /zh 1.66s,
+  /en 0.70s, /es 1.83s, /vi 2.00s; run3 /zh 1.53s, /en 1.52s, /es 1.55s,
+  /vi 1.69s. Spot: article 1.01s, product 1.78s, `/admin/login` 0.84s,
+  `/zh/articles/` 308 in 0.79s. Before the fix the same probe gave
+  /zh 5.41/6.45s, /en 6.18/6.65s, /es 1.31s, /vi 3.46s — so ~3–4×
+  faster and far more consistent, but still ~1.5s, not sub-second.
+  The 308 (middleware only, no D1) at 0.79s shows a ~0.8s floor from
+  worker cold start + TLS/network from the measuring VM; the remaining
+  ~0.8s was the three sequential D1 reads per homepage. Round 2 below
+  attacks exactly that.
+- Round 2 (same night, pushed as a second commit): `list()` and `get()`
+  in `lib/db.ts` are now also React-`cache()`d (front reads only —
+  admin writes go through `save()`/`remove()` and redirect to a fresh
+  request), so a detail page's `generateMetadata` + component fetch of
+  the same row is one D1 read instead of two; the homepage and the
+  article/product detail pages now run their independent reads with
+  `Promise.all` instead of sequentially. Verified in a real Next.js
+  request with temporary body-execution logging (reverted afterwards):
+  `/zh` executed `getAllSettings` once + `list` articles once +
+  products once (was 3 settings reads); `/en/articles/...` executed
+  `getAllSettings` once + `get` once (was 2 identical row reads).
+  Local prod after round 2: warm homepages 16–23ms all languages;
+  detail/list routes 10–20ms; admin login 200, database/users 307
+  when logged out. Live re-measurement after the round-2 deploy:
+  (filled in after the push below).
