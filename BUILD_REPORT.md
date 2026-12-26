@@ -621,3 +621,54 @@ Gmail.
   more often. Getting consistently under ~1s from cold would need
   keeping isolates warm, which is a different lever and was not done
   here.
+
+## Edge caching (2026-12-27, cache interception + regional Cache API)
+
+- Why: ISR HITs still took ~1.4–1.9s live because every request
+  booted the Worker, ran the Next.js server, and read D1. Dashboard
+  Cache Rules cannot help: the site runs on workers.dev with no
+  custom domain and no zone, so zone-scoped rules do not apply. The
+  caching therefore lives in code, using the OpenNext adapter's own
+  mechanisms — no new Cloudflare resource, no credentials.
+- What changed (`open-next.config.ts` only, plus this report):
+  `enableCacheInterception: true`, and the D1 incremental cache is
+  wrapped in the adapter's `withRegionalCache(..., { mode:
+  "long-lived" })` (Cache API, named cache `incremental-cache`,
+  per data centre). The interceptor serves a cached full page
+  (HTML or RSC payload) before the Next.js server runs, after
+  checking the D1 tag cache; the regional layer makes the
+  incremental-cache read a fast Cache API match instead of a D1
+  read of the ~80 KB entry.
+- Freshness (no zone purge needed): the D1 tag cache is the single
+  source of truth. Admin edits already call `revalidatePath` in
+  `lib/admin-actions.ts`, which marks the entry revalidated in the
+  tag cache; the interceptor checks the tag cache on every hit
+  (`bypassTagCacheOnCacheHit` is left at its safe default `false`,
+  because no purge is configured), so a revalidated entry is never
+  served — the request falls through, re-renders, and the new entry
+  replaces the old one in D1 and in the Cache API. No change to
+  `lib/admin-actions.ts` was needed. `/admin/*` and `/api/*` are
+  dynamic (not in the prerender manifest) and are never intercepted;
+  server actions (`next-action` header) and preview-mode cookies
+  bypass the interceptor.
+- Proof signal: intercepted responses carry
+  `x-opennext-cache: HIT` (served from the edge cache) or `STALE`
+  (served stale while revalidating); a freshly rendered page carries
+  `x-nextjs-cache: MISS`. (The adapter emits `x-opennext-cache`;
+  there is no supported hook to rename it to `x-edge-cache`, and a
+  hand-rolled Worker wrapper would risk RSC/Vary correctness and
+  break the `opennextjs-cloudflare deploy` flow, so the stock
+  header is the signal.)
+- Local verification (wrangler dev, real OpenNext worker):
+  first `/zh` 0.06s HIT on repeat (first-ever request MISS);
+  `/es` first `x-nextjs-cache: MISS`, second `x-opennext-cache:
+  HIT`; article detail and `/sitemap.xml` HIT on second request;
+  `/admin/login` never carries a cache header. End-to-end with the
+  real `saveItem`/`deleteSlug` (temporary test route, deleted
+  afterwards): creating an article appeared immediately in the zh
+  list, zh + en detail pages, and the sitemap; deleting removed it
+  from all three at once. RSC payloads are cached correctly too
+  (first `text/x-component`, repeat `x-opennext-cache: HIT`, still
+  flight data — never confused with HTML). Trailing-slash 308
+  intact. Local D1 back to 12 articles / 12 products / 16 pages.
+- Live TTFB after deploy: (measured after the push; see below).
