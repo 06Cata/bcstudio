@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getSiteSettings } from "@/lib/db";
 import { t, LANG_NAMES } from "@/lib/data/i18n";
 import { isLang, navHref, contactLine, type Lang } from "@/lib/front";
@@ -12,16 +13,16 @@ function NavItem({ lang, it }: { lang: string; it: any }) {
   if (kids.length) {
     return (
       <span className="drop">
-        <a href={navHref(lang, it)}>{label} ▾</a>
+        <Link href={navHref(lang, it)}>{label} ▾</Link>
         <span className="dropmenu">
           {kids.map((k: any) => (
-            <a key={k.id} href={navHref(lang, k)}>{k.label?.[lang] ?? k.label?.en ?? ""}</a>
+            <Link key={k.id} href={navHref(lang, k)}>{k.label?.[lang] ?? k.label?.en ?? ""}</Link>
           ))}
         </span>
       </span>
     );
   }
-  return <a href={navHref(lang, it)}>{label}</a>;
+  return <Link href={navHref(lang, it)}>{label}</Link>;
 }
 
 export default async function LangLayout({
@@ -43,7 +44,7 @@ export default async function LangLayout({
       <TrackingBody analytics={site.analytics || {}} />
       <header>
         <div className="wrap">
-          <a className="logo" href={`/${l}`}>{site.name || "BC Studio"}</a>
+          <Link className="logo" href={`/${l}`}>{site.name || "BC Studio"}</Link>
           <nav>
             {visibleNav.map((it: any) => (
               <NavItem key={it.id} lang={l} it={it} />
@@ -51,7 +52,7 @@ export default async function LangLayout({
           </nav>
           <span className="langswitch">
             {(["zh", "en", "es", "vi"] as const).map((x) => (
-              <a key={x} className={x === l ? "on" : ""} href={`/${x}`}>{LANG_NAMES[x]}</a>
+              <Link key={x} className={x === l ? "on" : ""} href={`/${x}`}>{LANG_NAMES[x]}</Link>
             ))}
           </span>
           <a className="adminbtn" href="/admin">{t(l, "admin")}</a>

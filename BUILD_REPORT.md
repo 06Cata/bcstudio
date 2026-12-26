@@ -398,3 +398,59 @@ Gmail.
   still enters the admin (owner session: `/admin/users` 200,
   `/admin/database` 200, `/zh` + `/en` 200); `POST /api/admin/login`
   → 404. (Verification details in the deployment record.)
+
+## Language-switch slowness fix (2026-12-26, Kuo 23:25 CST: 切換語系 loading 很久)
+
+- Symptom: switching languages on the live site took seconds. Measured
+  from Muse's VM by curl, 2026-12-26 23:25 CST: `/zh` TTFB 5.41s,
+  `/en` 6.18s, `/es` 1.31s, `/vi` 3.46s; repeat runs still slow
+  (`/zh` 6.45s, `/en` 6.65s) — not a one-off cold start. Page sizes
+  ~76–85KB. Local render was already fast (warm prod server ~25–35ms
+  TTFB), so the cost was Workers/D1-side, not rendering.
+- Root cause: the same class of bug the Hono v2.5 site had earlier the
+  same day (10–11s TTFB, fixed with a probe-first check). On every fresh
+  Cloudflare isolate, `ensureSetup()` ran `ensureAdminUsers()` (CREATE
+  TABLE + COUNT) and `ensureSeedPages()` (one sequential
+  `INSERT OR IGNORE` per seed page — 16 rows, 4 slugs × 4 languages),
+  and each homepage request also read settings three times (layout +
+  `generateMetadata` + page). A D1 statement-count harness (real
+  `lib/db.ts` against a node:sqlite D1 stub) measured a cold isolate
+  against a seeded DB at **24 sequential D1 round trips** per homepage
+  (probe 1 + admin 2 + seed pages 16 + settings 3 + articles 1 +
+  products 1); warm isolate 5. The site gets almost no traffic, so
+  Cloudflare evicts isolates quickly and nearly every request pays the
+  cold-isolate cost. The language switcher also used plain `<a href>`,
+  forcing a full document reload (fresh JS/CSS, fresh server round
+  trip) on every switch.
+- Fix (`lib/db.ts`, `app/[lang]/layout.tsx`, new
+  `app/[lang]/loading.tsx`):
+  - New `batchOrSeq()` helper: runs several statements in ONE D1 round
+    trip via `d1.batch()` (falls back to sequential when the binding
+    has no `batch`). `ensureAdminUsers()` is now one batch (CREATE +
+    COUNT) plus an INSERT only when the table is actually empty.
+  - `ensureSeedPages()` now does one `SELECT slug, lang FROM pages`
+    and batch-inserts only the rows that are actually missing — zero
+    extra writes when nothing is missing.
+  - `getSiteSettings()` wrapped in React `cache()`: layout +
+    `generateMetadata` + page share one settings read per request
+    (3 → 1). Safe for admin actions: every action reads settings
+    before its own `setSetting`, then redirects, so the next render is
+    a fresh request.
+  - Language switcher (plus logo and main nav) now uses `next/link`
+    for client-side navigation instead of full reloads; a minimal
+    `app/[lang]/loading.tsx` shell shows instantly while the new
+    language streams in. No forced prefetch (would triple server load
+    on a low-traffic site).
+- No copy, prices, brand, auth, or D1 schema changed. Migrations
+  untouched (still incompatible with `lib/db.ts`, never re-run).
+- Verification (harness, same D1 stub): cold isolate on a seeded DB
+  **24 → 10 counted round trips** (the harness counts each statement
+  inside a batch separately, so the real number is ~6: probe 1 + admin
+  batch 1 + seed-page SELECT 1 + settings 1 + articles 1 + products 1);
+  warm isolate 5 in the harness (3 in a real Next.js request, where
+  React `cache()` dedupes). Local prod server after the fix: warm
+  homepages 17–25ms TTFB all 4 languages (before: 25–35ms); article /
+  product / page detail routes 10–23ms; `/admin/login` 200,
+  `/admin/database` and `/admin/users` 307 to login when logged out;
+  zh/en/es/vi content verified on the right pages.
+- Live re-measurement after deploy: (filled in after the push below).

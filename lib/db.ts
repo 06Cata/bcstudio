@@ -8,6 +8,7 @@
 //   only when the probe fails (tables missing) or the tables are empty
 //   (fresh DB). A module-level flag makes a warm isolate skip even that.
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { cache } from "react";
 import { seedArticles, seedProducts } from "./data/seed";
 import { seedPages } from "./data/content";
 import { siteConfig as cfg } from "./data/site";
@@ -131,6 +132,17 @@ type D1Stmt = {
 };
 type D1 = { prepare(sql: string): D1Stmt; batch?(stmts: D1Stmt[]): Promise<any[]> };
 
+// Run several statements in ONE D1 round trip when the binding supports
+// batch(); otherwise run them one by one. D1 batch() executes statements
+// in order and returns one result per statement, so a CREATE TABLE followed
+// by a SELECT on that table in the same batch is safe.
+async function batchOrSeq(d1: D1, stmts: D1Stmt[]): Promise<any[]> {
+  if (typeof d1.batch === "function") return d1.batch(stmts);
+  const out: any[] = [];
+  for (const s of stmts) out.push(await s.all().catch(() => null));
+  return out;
+}
+
 async function getD1(): Promise<D1 | null> {
   const env = await getEnv();
   return (env?.DB as D1) ?? null;
@@ -157,14 +169,17 @@ async function seedAll(d1: D1) {
 // only while the table is empty. Runs on every fresh isolate (once, via
 // setupState) even when the content tables already exist — otherwise a
 // live DB created before this table existed would never get it.
+// One batched round trip (CREATE + COUNT), plus one INSERT only when the
+// table is actually empty — never a blind write per request.
 async function ensureAdminUsers(d1: D1): Promise<void> {
-  await d1
-    .prepare(
+  const [, countRes] = await batchOrSeq(d1, [
+    d1.prepare(
       `CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'editor', created_at TEXT NOT NULL DEFAULT (datetime('now')))`
-    )
-    .run();
-  const row = await d1.prepare("SELECT COUNT(*) AS c FROM admin_users").first().catch(() => null);
-  if (row && Number(row.c) === 0) {
+    ),
+    d1.prepare("SELECT COUNT(*) AS c FROM admin_users"),
+  ]);
+  const n = Number(countRes?.results?.[0]?.c ?? 0);
+  if (n === 0) {
     await d1
       .prepare(`INSERT OR IGNORE INTO admin_users (email, name, role) VALUES (?, ?, ?)`)
       .bind(OWNER_SEED.email, OWNER_SEED.name, OWNER_SEED.role)
@@ -176,17 +191,25 @@ async function ensureAdminUsers(d1: D1): Promise<void> {
 // page) would otherwise never appear: the full seed only runs on a
 // fresh/empty DB. Insert any seed page that is missing (by slug+lang)
 // without touching rows an admin has edited. Runs once per isolate.
+// One read for everything already there, then a single batch insert for
+// only the rows that are actually missing — never 16 blind writes.
 async function ensureSeedPages(d1: D1): Promise<void> {
   const f = fieldsFor("pages");
   const withCover = (r: any) => ({ ...r, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
-  for (const r of seedPages) {
-    const row = withCover(r);
-    const val = (x: string) => (x === "noindex" ? (row[x] ? 1 : 0) : row[x] ?? "");
-    await d1
-      .prepare(`INSERT OR IGNORE INTO pages (${f.join(", ")}) VALUES (${f.map(() => "?").join(", ")})`)
-      .bind(...f.map(val))
-      .run();
-  }
+  const { results } = await d1.prepare(`SELECT slug, lang FROM pages`).all().catch(() => ({ results: [] }));
+  const have = new Set((results || []).map((r: any) => `${r.slug}|${r.lang}`));
+  const missing = seedPages.filter((r: any) => !have.has(`${r.slug}|${r.lang}`));
+  if (!missing.length) return;
+  const val = (row: any) => (x: string) => (x === "noindex" ? (row[x] ? 1 : 0) : row[x] ?? "");
+  await batchOrSeq(
+    d1,
+    missing.map((r) => {
+      const row = withCover(r);
+      return d1
+        .prepare(`INSERT OR IGNORE INTO pages (${f.join(", ")}) VALUES (${f.map(() => "?").join(", ")})`)
+        .bind(...f.map(val(row)));
+    })
+  );
 }
 
 async function ensureSetup(d1: D1): Promise<void> {
@@ -546,7 +569,11 @@ export async function countOwners(): Promise<number> {
 }
 
 // Merged runtime settings: config defaults + stored overrides.
-export async function getSiteSettings(): Promise<{ site: any; nav: any }> {
+// React cache(): layout + generateMetadata + page all ask for settings
+// during one request — one D1 read instead of three. Safe for admin
+// actions: every action reads settings before its own setSetting, then
+// redirects, so the next render is a fresh request.
+export const getSiteSettings = cache(async (): Promise<{ site: any; nav: any }> => {
   const stored: Record<string, any> = await getAllSettings().catch(() => ({}));
   const site = { ...cfg, ...(stored.site || {}) };
   site.analytics = { ...cfg.analytics, ...((stored.site || {}).analytics || {}) };
@@ -556,6 +583,6 @@ export async function getSiteSettings(): Promise<{ site: any; nav: any }> {
   const { defaultNav } = await import("./data/content");
   const nav = stored.nav || defaultNav;
   return { site, nav };
-}
+});
 
 export { heroImage };
