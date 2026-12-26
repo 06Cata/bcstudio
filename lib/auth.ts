@@ -1,46 +1,36 @@
-// Admin auth: two ways in, one session check.
+// Admin auth: Gmail (Google) login only.
 //
-// 1. Username/password (legacy fallback) — a sha256 session token stored in
-//    an httpOnly cookie. Credentials come from env (Cloudflare Secrets in
-//    production, .env locally). Placeholder admin / change-me-please —
-//    must be changed before any real use. A password session counts as
-//    owner-equivalent (it is the site owner's master credential).
-// 2. Gmail (Google) — plain OAuth2, no new dependency (see lib/google-oauth.ts).
-//    After Google login the email must be in the admin_users allowlist
-//    (D1 table, managed at /admin/users). The Google session is an
-//    HMAC-signed cookie (email + role + expiry, key = SESSION_SECRET);
-//    the allowlist is re-checked on every request, so removing a user
-//    revokes them immediately. Roles: owner (manage users), admin, editor.
+// The admin signs in with a Google account (plain OAuth2, no new
+// dependency — see lib/google-oauth.ts). After Google login the email
+// must be in the admin_users allowlist (D1 table, managed at
+// /admin/users). The Google session is an HMAC-signed cookie
+// (email + role + expiry, key = SESSION_SECRET); the allowlist is
+// re-checked on every request, so removing a user revokes them
+// immediately. Roles: owner (manage users), admin, editor.
+//
+// The old username/password login (env ADMIN_USER / ADMIN_PASSWORD,
+// sha256 session cookie `studio_session`) was removed 2026-12-26 after
+// Kuo confirmed her Gmail login works — only allowlisted Gmails can
+// enter the admin now. The Cloudflare secrets ADMIN_USER /
+// ADMIN_PASSWORD are no longer read and can be deleted.
 import { cookies } from "next/headers";
 import { getEnv, envVar, getAdminUser, type AdminRole } from "./db";
 
-async function sha256Hex(s: string): Promise<string> {
-  const buf = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-export async function adminCreds(): Promise<{ user: string; pass: string; secret: string }> {
+// SESSION_SECRET signs the Google session cookie. It is the only admin
+// secret the app still reads.
+export async function sessionSecret(): Promise<string> {
   const env = await getEnv();
-  return {
-    user: envVar(env, "ADMIN_USER") || "admin",
-    pass: envVar(env, "ADMIN_PASSWORD") || "change-me-please",
-    secret: envVar(env, "SESSION_SECRET") || "dev-secret-change-me",
-  };
-}
-
-export async function sessionToken(): Promise<string> {
-  const { user, pass, secret } = await adminCreds();
-  return sha256Hex(`${user}:${pass}:${secret}`);
+  return envVar(env, "SESSION_SECRET") || "dev-secret-change-me";
 }
 
 export interface AdminSession {
-  method: "password" | "google";
+  method: "google";
   email?: string;
   role?: AdminRole;
 }
 
 const GOOGLE_COOKIE = "studio_google";
-const SESSION_MAX_AGE = 60 * 60 * 8; // 8h, same as the password session
+const SESSION_MAX_AGE = 60 * 60 * 8; // 8h
 
 function b64urlEncode(s: string): string {
   return Buffer.from(s, "utf-8").toString("base64url");
@@ -64,7 +54,7 @@ async function hmacHex(key: string, data: string): Promise<string> {
 
 // Build a signed Google session cookie value for an allowlisted user.
 export async function makeGoogleSession(email: string, role: AdminRole): Promise<string> {
-  const { secret } = await adminCreds();
+  const secret = await sessionSecret();
   const payload = b64urlEncode(
     JSON.stringify({ email: email.toLowerCase(), role, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE })
   );
@@ -80,7 +70,7 @@ export async function readGoogleSession(): Promise<{ email: string; role: AdminR
   if (!raw) return null;
   const [payload, sig] = raw.split(".");
   if (!payload || !sig) return null;
-  const { secret } = await adminCreds();
+  const secret = await sessionSecret();
   if (sig !== (await hmacHex(secret, payload))) return null;
   let data: { email?: string; role?: AdminRole; exp?: number };
   try {
@@ -99,10 +89,6 @@ export function googleSessionMaxAge(): number {
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
-  const c = await cookies();
-  if (c.get("studio_session")?.value === (await sessionToken())) {
-    return { method: "password", role: "owner" };
-  }
   const g = await readGoogleSession();
   if (g) return { method: "google", email: g.email, role: g.role };
   return null;
@@ -116,8 +102,8 @@ export async function requireAuth(): Promise<boolean> {
   return isAuthed();
 }
 
-// Owner-equivalent: the password login, or a Google login whose allowlist
-// role is owner. Only owners may open /admin/users.
+// Owner: a Google login whose allowlist role is owner. Only owners may
+// open /admin/users.
 export async function isOwner(): Promise<boolean> {
   const s = await getAdminSession();
   return !!s && s.role === "owner";

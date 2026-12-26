@@ -20,8 +20,6 @@ export default async function AdminLoginPage({
       <h1 className="display">ADMIN LOGIN</h1>
       {sp.error && ERRORS[sp.error] ? (
         <p style={{ color: "#C8371F", fontWeight: 800 }}>{ERRORS[sp.error]}</p>
-      ) : sp.error ? (
-        <p style={{ color: "#C8371F", fontWeight: 800 }}>帳號或密碼錯誤。</p>
       ) : null}
       {googleReady ? (
         <>
@@ -33,27 +31,13 @@ export default async function AdminLoginPage({
           <p className="small">
             以 Google 帳號登入；只有後台使用者名單裡的 Gmail 可以進入。
           </p>
-          <p className="small">— 或使用帳號密碼登入 —</p>
         </>
       ) : (
         <p className="small">
-          尚未設定 Google 登入（缺少 GOOGLE_CLIENT_ID／GOOGLE_CLIENT_SECRET），目前僅能使用帳號密碼登入。
+          尚未設定 Google 登入（缺少 GOOGLE_CLIENT_ID／GOOGLE_CLIENT_SECRET），請先在
+          Cloudflare 設定好再登入。
         </p>
       )}
-      <form method="post" action="/api/admin/login">
-        <label>
-          帳號
-          <input name="username" autoComplete="username" />
-        </label>
-        <label>
-          密碼
-          <input name="password" type="password" autoComplete="current-password" />
-        </label>
-        <button type="submit">登入</button>
-      </form>
-      <p className="small">
-        預設帳號 admin／密碼 change-me-please，請務必在使用前改掉（環境變數 ADMIN_USER／ADMIN_PASSWORD／SESSION_SECRET）。
-      </p>
     </div>
   );
 }

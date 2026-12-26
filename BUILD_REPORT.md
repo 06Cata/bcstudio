@@ -41,9 +41,9 @@ decision for her.
   (`studio-website-template`, `brand-identity-kit`, `ai-content-starter`)
   in all 4 languages, same pages (about/team/faq), same 4-group services.
   Contact info stays 待補 — never invented.
-- Admin at `/admin`, login via env `ADMIN_USER` / `ADMIN_PASSWORD`
-  (placeholder `admin` / `change-me-please`, must be changed before real
-  use). CRUD for articles/products/pages with per-item slug/meta
+- Admin at `/admin`, Gmail login only (Google OAuth, allowlist-checked
+  against the `admin_users` D1 table — see the Gmail login section
+  below). No username/password login. CRUD for articles/products/pages with per-item slug/meta
   title+description/short-tail+long-tail keywords/OG/canonical/noindex.
 - **4-language translation fields on every editor**: all four language
   panels (zh/en/es/vi) on one page, each with an AI 翻譯 button that
@@ -174,14 +174,15 @@ Small print: 未稅，主機、網域、廣告費、LINE／Notion 訂閱另計�
 ## How to run locally
 
 ```bash
-cp .env.example .env   # change ADMIN_PASSWORD and SESSION_SECRET
+cp .env.example .env   # change SESSION_SECRET (and fill GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET for admin login)
 npm install
 npm run dev            # http://localhost:3000/zh — admin: /admin
 # or production: npm run build && npm run start
 ```
 
-Default admin login (placeholder, change before real use):
-`admin` / `change-me-please`
+Admin login is Gmail-only (Google OAuth, allowlist-checked). There is no
+default admin account and no password login (removed 2026-12-26, see the
+section below).
 
 ## How to deploy to Cloudflare (NOT done — needs Kuo's decisions, see below)
 
@@ -196,8 +197,11 @@ Default admin login (placeholder, change before real use):
    request — the app also seeds a fresh DB itself).
 5. `npm run deploy` (runs `opennextjs-cloudflare build` then deploy), or
    connect the repo in the Cloudflare dashboard as a Workers service.
-   Set secrets `ADMIN_USER`, `ADMIN_PASSWORD`, `SESSION_SECRET`; set
-   `SITE_URL` to the real domain. The Workers AI binding needs no key.
+   Set secrets `SESSION_SECRET`, `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`; set `SITE_URL` to the real domain. The
+   Workers AI binding needs no key. (Old `ADMIN_USER` /
+   `ADMIN_PASSWORD` secrets are unused since the password login was
+   removed and can be deleted.)
 6. Verify on the deployed URL: all 4 languages, admin login, one AI
    translation (the path that could not be tested locally), trailing-slash
    redirect, sitemap.
@@ -227,7 +231,6 @@ Default admin login (placeholder, change before real use):
   replace with her real work photos, team photos and product shots.
 - Contact details are empty (聯絡方式待補) until filled in admin Settings.
 - Works/cases are 案例待補 — no fake cases invented.
-- Admin password is the placeholder; change it before real use.
 - `wrangler.toml` has a placeholder `database_id` and placeholder
   `SITE_URL`.
 
@@ -266,20 +269,20 @@ Gmail.
   `admin_users`; not in the table → denied with a clear
   「此帳號沒有後台權限」 message, no session. In the table → an
   HMAC-signed cookie (`studio_google`, email + role + 8h expiry, key =
-  `SESSION_SECRET`), same shape as the password session. The login page
-  shows a prominent 「使用 Gmail 登入」 button (only when
-  `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set; otherwise a note
-  that Google login is not configured yet). **The username/password form
-  is kept as a fallback** — removing it before Google login is verified
-  live would risk lockout. Logout clears both session cookies.
+  `SESSION_SECRET`). The login page shows only a prominent
+  「使用 Gmail 登入」 button (only when `GOOGLE_CLIENT_ID` +
+  `GOOGLE_CLIENT_SECRET` are set; otherwise a note that Google login is
+  not configured yet). **There is no username/password login any more**
+  (removed 2026-12-26, see the section below). Logout clears the
+  Google session cookie.
 - **Users management page `/admin/users`** (owner only, linked in the
   admin nav as 「使用者」 only for owners): lists users with roles, add
   by email + name + role, remove with guards — cannot remove the last
   owner, cannot remove your own row from a Google login.
-- **Handover flow for a future owner**: the new owner logs in with the
-  password login (owner-equivalent), opens `/admin/users`, adds their
-  Gmail, then removes Kuo's row. The Kuo seed only fires while the table
-  is empty, so it does not come back after removal.
+- **Handover flow for a future owner**: an existing owner opens
+  `/admin/users`, adds the new owner's Gmail, then removes Kuo's row.
+  The Kuo seed only fires while the table is empty, so it does not come
+  back after removal.
 - **Local verification (2026-12-26, all passed)**:
   - `npm run build` passes; new routes `/admin/users`,
     `/api/auth/google`, `/api/auth/google/callback` in the route list.
@@ -320,8 +323,9 @@ Gmail.
      paste the URI above → Create → copy Client ID + Client Secret into
      the Cloudflare secrets → redeploy → click 「使用 Gmail 登入」 on
      `/admin/login` and confirm Kuo's Gmail enters the admin.
-  4. After the first successful Gmail login, the password form can stay
-     as a fallback (recommended) or be removed later by decision.
+  4. Password login removed 2026-12-26 (see the section below) — Gmail
+     login is now the only way in; the Cloudflare secrets `ADMIN_USER`
+     / `ADMIN_PASSWORD` are unused and can be deleted.
 - Pushed to GitHub (commit SHA in the deployment record in
   `WORKFLOW.md` / `GOAL.md`).
 
@@ -365,3 +369,32 @@ Gmail.
   and Privacy policy URL
   `https://studio-website.catalinakuowork.workers.dev/zh/pages/privacy` →
   Publish app. Then any allowlisted Gmail can log in (not just test users).
+
+## Password login removed (2026-12-26, Gmail-only admin)
+
+- Kuo confirmed her Gmail login works (2026-12-26 23:23 CST) and had
+  required that only people on the allowlist table can enter the admin,
+  so the username/password login was removed entirely.
+- Removed: the password form on `/admin/login` (login page now shows
+  only the 「使用 Gmail 登入」 button plus the allowlist note);
+  `POST /api/admin/login` (route deleted); the `adminCreds()` /
+  `sessionToken()` helpers and the `studio_session` cookie check in
+  `lib/auth.ts` (Google session cookie `studio_google` is now the only
+  session; `SESSION_SECRET` is still read to sign it); the
+  `studio_session` clearing in `POST /api/admin/logout`; `ADMIN_USER` /
+  `ADMIN_PASSWORD` from `.env.example` and the deploy/run docs.
+- Kept untouched: the Google OAuth flow, the `admin_users` allowlist
+  (incl. the Kuo owner seed), `/admin/users`, and the Google session
+  mechanism. A Google login still may not remove its own row — another
+  owner must do it.
+- **Cloudflare cleanup (Kuo, dashboard)**: the secrets `ADMIN_USER` and
+  `ADMIN_PASSWORD` on the `studio-website` service are no longer read
+  by the app and can be deleted. Do NOT delete `SESSION_SECRET` (still
+  signs Google sessions), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  or `SITE_URL`.
+- Local verification: `npm run build` passes; unauthenticated
+  `/admin/*` → 307 to login; login page has no password fields and no
+  form posts to `/api/admin/login`; a signed Google session cookie
+  still enters the admin (owner session: `/admin/users` 200,
+  `/admin/database` 200, `/zh` + `/en` 200); `POST /api/admin/login`
+  → 404. (Verification details in the deployment record.)

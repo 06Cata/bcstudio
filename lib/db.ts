@@ -78,8 +78,8 @@ export interface AdminUser {
 
 // First owner, seeded when the table is created empty. Kuo's work Gmail —
 // the Cloudflare/GitHub account owner. A future owner (template buyer)
-// logs in with the password login (owner-equivalent) and manages this
-// table from /admin/users; the seed only fires while the table is empty.
+// is added to this table by an existing owner from /admin/users; the
+// seed only fires while the table is empty.
 export const OWNER_SEED: AdminUser = {
   email: "catalinakuowork@gmail.com",
   name: "Kuo",

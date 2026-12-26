@@ -1,4 +1,4 @@
-// Admin server actions — all require the studio_session cookie (see lib/auth.ts).
+// Admin server actions — all require the Google session cookie (see lib/auth.ts).
 "use server";
 
 import { redirect } from "next/navigation";
@@ -26,8 +26,8 @@ export async function requireAdmin(): Promise<void> {
   if (!(await isAuthed())) redirect("/admin/login");
 }
 
-// Owner-only gate (password login, or a Google login whose allowlist role
-// is owner). Non-owners are sent back to the users page with a flag — the
+// Owner-only gate (a Google login whose allowlist role is owner).
+// Non-owners are sent back to the users page with a flag — the
 // page renders a clear "owner only" message instead of the list.
 export async function requireOwner(): Promise<void> {
   await requireAdmin();
@@ -57,8 +57,7 @@ export async function removeAdminUserAction(id: number): Promise<void> {
   if (target.role === "owner" && (await countOwners()) <= 1) {
     redirect("/admin/users?error=last-owner");
   }
-  // A Google login may not remove its own row (use the password login for
-  // that, or have another owner do it).
+  // A Google login may not remove its own row — have another owner do it.
   const session = await getAdminSession();
   if (session?.method === "google" && session.email === target.email) {
     redirect("/admin/users?error=self");
