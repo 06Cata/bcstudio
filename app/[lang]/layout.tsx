@@ -5,7 +5,10 @@ import { t, LANG_NAMES } from "@/lib/data/i18n";
 import { isLang, navHref, contactLine, type Lang } from "@/lib/front";
 import { TrackingHead, TrackingBody } from "@/lib/tracking";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR, on-demand only): served from the D1 incremental cache
+// until an admin edit revalidates it (see lib/admin-actions.ts).
+export const dynamic = "force-static";
+export const revalidate = false;
 
 function NavItem({ lang, it }: { lang: string; it: any }) {
   const kids = (it.children || []).filter((c: any) => c.visible !== false);

@@ -6,7 +6,10 @@ import { isLang, type Lang, siteUrl } from "@/lib/front";
 import { mdToHtml } from "@/lib/md";
 import { placeholderCaption } from "@/lib/images";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR, on-demand only): served from the D1 incremental cache
+// until an admin edit revalidates it (see lib/admin-actions.ts).
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params;

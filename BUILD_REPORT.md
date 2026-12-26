@@ -501,3 +501,85 @@ Gmail.
   ~2.2s, median ~5s → ~1.6s, and language switching is now
   client-side with an instant loading shell, so it feels faster than
   the TTFB number alone suggests.
+
+## Front-site caching / ISR (2026-12-27, Kuo 00:06 CST: 前台是快取，後台有更動前台也要動)
+
+- Mechanism: the OpenNext adapter's default incremental cache is a
+  `"dummy"` (no-op), so plain `revalidate` exports would do nothing.
+  This change wires a real one: a custom D1-backed incremental cache
+  (`lib/cache/d1-incremental-cache.ts`, new file) implementing the
+  adapter's `IncrementalCache` interface, mirroring the stock R2
+  cache's behaviour (entries stored as JSON text, keyed by sha256 of
+  buildId + cache type + Next.js cache key, so every deploy starts
+  with an empty effective cache). Chosen over the documented R2 setup
+  because the site already has a D1 database and no R2 bucket exists
+  (creating one would be a new Cloudflare resource, and a deploy
+  referencing a missing bucket fails). D1 is strongly consistent, so
+  revalidation applies immediately. Limits checked against Cloudflare
+  docs: 2 MB max row/string, 100 KB max SQL statement (bound
+  parameters keep statements tiny), free tier 500 MB/DB, 5M rows
+  read/day, 100K rows written/day, 50 queries per Worker invocation.
+  If the `next_cache` table or the DB binding is missing, `get()`
+  returns null (a miss) and `set()`/`delete()` are ignored — the page
+  simply renders dynamically. New DDL in `lib/db.ts` (not migrations):
+  `next_cache (cache_key TEXT PRIMARY KEY, value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL)` and `revalidations` (same schema the
+  `opennextjs-cloudflare deploy` populate step creates).
+- Tag cache: the stock `d1NextTagCache` from the adapter, bound to the
+  SAME D1 database under a second binding `NEXT_TAG_CACHE_D1`
+  (`wrangler.toml`, same database_id `ad7979be-...`). It powers
+  on-demand revalidation. No queue (only needed for time-based
+  revalidation), no cache interception / purge (no custom-domain zone
+  for purge, and interception without purge could serve stale pages
+  after an edit).
+- Front routes: `app/[lang]/layout.tsx`, `page.tsx`,
+  `articles/page.tsx`, `articles/[slug]/page.tsx`,
+  `products/page.tsx`, `products/[slug]/page.tsx`,
+  `pages/[slug]/page.tsx`, `app/sitemap.ts` now use
+  `export const revalidate = false` (cache indefinitely until an
+  admin edit revalidates). The `[lang]` routes additionally need
+  `export const dynamic = "force-static"`: with dynamic segments and
+  no `generateStaticParams`, `revalidate` alone left the routes fully
+  dynamic (proven: prerender manifest had no front routes and
+  `next_cache` stayed empty). With `force-static` they render on
+  demand at runtime and are then cached. Build now shows all front
+  routes ○ Static; admin/API routes stay ƒ Dynamic. Admin pages,
+  `/admin/database`, `/admin/users`, login and API routes keep
+  `force-dynamic` and are never cached.
+- Invalidation (`lib/admin-actions.ts`, `revalidatePath` calls added
+  before each trailing `redirect()`): `saveItem` revalidates the
+  homepage + the item's list + its detail page in all 4 languages +
+  `/sitemap.xml`, capturing pre-save slugs so a rename also
+  invalidates the old URLs; `deleteSlug` / `deleteItem` do the same
+  (item looked up first for its slug); `saveSettings`, `applyPreset`,
+  `importSettings`, `saveMenu`, `deleteMenuItem` call
+  `revalidateAllFront()` (layout purge of the whole language subtree
+  + sitemap), because settings/menu change the layout itself.
+  Inquiries and admin-user actions need no calls (never on the front).
+  Gotcha found in testing: `revalidatePath("/sitemap.xml", "page")`
+  writes tag `_N_T_/sitemap.xml/page`, which matches none of the
+  sitemap entry's tags, so the sitemap stayed stale; the fix is
+  `revalidatePath("/sitemap.xml")` with no type (tag
+  `_N_T_/sitemap.xml`, which the entry carries).
+- Local verification (2026-12-27, `wrangler dev --local` against the
+  built worker, local D1): `npm run build` + `opennextjs-cloudflare
+  build` pass. 2nd request to `/zh` returns `x-nextjs-cache: HIT`
+  in 0.037s (1st: 0.54s) and a row appears in `next_cache` (119 KB).
+  End-to-end via the REAL `saveItem`/`deleteSlug` (temporary test
+  route + forged owner Google cookie, both deleted afterwards):
+  creating an article makes it appear immediately in the zh list,
+  zh + en detail pages (even though the 404 for that slug had been
+  cached before creation — the cached not-found entry is invalidated
+  too), and the sitemap (zh + en URLs); the homepage goes MISS then
+  HIT; the admin list shows it fresh. Deleting it removes it from
+  list, detail and sitemap at once, and the admin list too. D1 back
+  to 12 articles afterwards. `/en`, `/es`, `/vi`, product detail,
+  `/admin/login`, `/admin/database`, `/admin/users` all 200.
+- Known pre-existing behaviour (NOT caused by this change): a missing
+  article/product/page slug returns HTTP 200 with the 404 page
+  content (soft 404) — the live site (still `force-dynamic` before
+  this deploy) does the same, so it is an OpenNext/Workers quirk of
+  `notFound()`, not an ISR regression. Content checks (title present
+  / absent) are the correct verification, not status codes.
+- Live TTFB after deploy: (to be measured after the push — see commit
+  note below).

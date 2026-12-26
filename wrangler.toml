@@ -23,6 +23,15 @@ binding = "DB"
 database_name = "studio-db-nextjs"
 database_id = "ad7979be-3a7a-4d6c-9fe9-7fedeedba4d1"
 
+# Tag cache for on-demand revalidation (revalidatePath): the SAME D1
+# database under a second binding, as the OpenNext adapter requires
+# (`NEXT_TAG_CACHE_D1`). The `revalidations` table is created by
+# `opennextjs-cloudflare deploy`; the app's own DDL also creates it.
+[[d1_databases]]
+binding = "NEXT_TAG_CACHE_D1"
+database_name = "studio-db-nextjs"
+database_id = "ad7979be-3a7a-4d6c-9fe9-7fedeedba4d1"
+
 # Workers AI (built-in translation for the admin AI-translate button).
 # No API key needed; the binding is free-tier on Cloudflare.
 [ai]
@@ -32,6 +41,8 @@ binding = "AI"
 SITE_URL = "https://studio-website.catalinakuowork.workers.dev"
 
 # Secrets (set in the Cloudflare dashboard or via CLI, never in this file):
-#   npx wrangler secret put ADMIN_USER
-#   npx wrangler secret put ADMIN_PASSWORD
 #   npx wrangler secret put SESSION_SECRET
+#   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put GOOGLE_CLIENT_SECRET
+# (ADMIN_USER / ADMIN_PASSWORD are no longer read — admin login is Gmail
+# only since 2026-12-26 — and can be deleted from the dashboard.)

@@ -3,7 +3,9 @@ import { listAll } from "@/lib/db";
 import { LANGS } from "@/lib/db";
 import { siteUrl } from "@/lib/front";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR, on-demand only): served from the D1 incremental cache
+// until an admin edit revalidates it (see lib/admin-actions.ts).
+export const revalidate = false;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

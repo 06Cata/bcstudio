@@ -8,7 +8,10 @@ import { heroImage, placeholderCaption } from "@/lib/images";
 import ContactForm from "./ContactForm";
 import { AdsConversion } from "@/lib/tracking";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR, on-demand only): served from the D1 incremental cache
+// until an admin edit revalidates it (see lib/admin-actions.ts).
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

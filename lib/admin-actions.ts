@@ -2,12 +2,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { isAuthed, isOwner, getAdminSession } from "@/lib/auth";
 import {
   LANGS,
   listAll,
   save,
   remove,
+  getById,
   getSiteSettings,
   setSetting,
   getAllSettings,
@@ -21,6 +23,29 @@ import {
   type Kind,
 } from "@/lib/db";
 import { themeSets, presets, defaultNav } from "@/lib/data/content";
+
+// ── Front-cache invalidation (ISR, on-demand) ──
+// Front pages are cached indefinitely (`revalidate = false`) in the D1
+// incremental cache and only refreshed here, so an admin edit shows up on
+// the next visitor request. Every call revalidates in all four languages.
+// Admin pages themselves are never cached (force-dynamic + login cookie),
+// so the admin always sees fresh data without any call here.
+// Inquiries and admin users never appear on the front — no calls needed.
+function revalidateItemPaths(kind: Kind, slugs: string[]) {
+  for (const lang of LANGS) {
+    revalidatePath(`/${lang}`);
+    revalidatePath(`/${lang}/${kind}`);
+    for (const slug of slugs) revalidatePath(`/${lang}/${kind}/${slug}`);
+  }
+  revalidatePath("/sitemap.xml");
+}
+
+// Settings / menu change the layout itself (site name, nav, colours,
+// analytics, sections) — purge the whole language subtree via the layout.
+function revalidateAllFront() {
+  for (const lang of LANGS) revalidatePath(`/${lang}`, "layout");
+  revalidatePath("/sitemap.xml");
+}
 
 export async function requireAdmin(): Promise<void> {
   if (!(await isAuthed())) redirect("/admin/login");
@@ -89,6 +114,15 @@ export async function saveItem(kind: Kind, formData: FormData): Promise<void> {
   const slug = slugRaw || slugify(zhTitle);
   const parentSlug = String(formData.get("parent_slug") || "");
   const sortOrder = Number(formData.get("sort_order") || 0);
+  // Remember pre-save slugs so a rename also invalidates the old URLs.
+  const oldSlugs = new Set<string>();
+  for (const lang of LANGS) {
+    const id = formData.get(`${lang}__id`);
+    if (id) {
+      const prev = await getById(kind, Number(id));
+      if (prev?.slug) oldSlugs.add(prev.slug);
+    }
+  }
   for (const lang of LANGS) {
     const title = String(formData.get(`${lang}__title`) || "");
     const content = String(formData.get(`${lang}__content`) || "");
@@ -109,6 +143,7 @@ export async function saveItem(kind: Kind, formData: FormData): Promise<void> {
     if (id) row.id = Number(id);
     await save(kind, row);
   }
+  revalidateItemPaths(kind, [slug, ...oldSlugs]);
   redirect(`/admin/${kind}`);
 }
 
@@ -119,13 +154,16 @@ export async function deleteSlug(kind: Kind, slug: string): Promise<void> {
   for (const r of rows.filter((x) => x.slug === slug && x.id)) {
     await remove(kind, Number(r.id));
   }
+  revalidateItemPaths(kind, [slug]);
   redirect(`/admin/${kind}`);
 }
 
 // Delete a single row by id (used from the editor).
 export async function deleteItem(kind: Kind, id: number): Promise<void> {
   await requireAdmin();
+  const row = await getById(kind, id);
   await remove(kind, id);
+  if (row?.slug) revalidateItemPaths(kind, [row.slug]);
   redirect(`/admin/${kind}`);
 }
 
@@ -170,6 +208,7 @@ export async function saveSettings(formData: FormData): Promise<void> {
     loadInPreview: false,
   };
   await setSetting("site", next);
+  revalidateAllFront();
   redirect("/admin/settings");
 }
 
@@ -186,6 +225,7 @@ export async function applyPreset(presetId: string): Promise<void> {
     featuredGroup: p.featuredGroup || "",
   };
   await setSetting("site", next);
+  revalidateAllFront();
   redirect("/admin/settings");
 }
 
@@ -204,6 +244,7 @@ export async function importSettings(formData: FormData): Promise<void> {
   }
   if (data.site) await setSetting("site", data.site);
   if (data.nav) await setSetting("nav", data.nav);
+  revalidateAllFront();
   redirect("/admin/settings");
 }
 
@@ -273,6 +314,7 @@ export async function saveMenu(formData: FormData): Promise<void> {
   };
   sortAll(roots);
   await setSetting("nav", roots.length ? roots : defaultNav);
+  revalidateAllFront();
   redirect("/admin/menu");
 }
 
@@ -284,6 +326,7 @@ export async function deleteMenuItem(id: string): Promise<void> {
       .filter((it) => it.id !== id)
       .map((it) => ({ ...it, children: drop(it.children) }));
   await setSetting("nav", drop(nav));
+  revalidateAllFront();
   redirect("/admin/menu");
 }
 
