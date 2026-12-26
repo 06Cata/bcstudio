@@ -671,4 +671,20 @@ Gmail.
   (first `text/x-component`, repeat `x-opennext-cache: HIT`, still
   flight data — never confused with HTML). Trailing-slash 308
   intact. Local D1 back to 12 articles / 12 products / 16 pages.
-- Live TTFB after deploy: (measured after the push; see below).
+- Live TTFB after deploy (2026-12-27 ~01:05 CST, 3 runs each, after a
+  ~3-minute deploy wait; first pass was cut short, second pass is the
+  clean one): /zh MISS 1.48s → HIT 1.09s → HIT 0.86s, then HIT 1.73s /
+  0.79s / 0.85s; /en MISS 1.62s → HIT 0.97s / 0.73s / 0.75s; /es MISS
+  2.44s → HIT 1.59s / 2.05s; /vi MISS 2.15s → HIT 0.73s / 1.90s;
+  article `/en/articles/from-digital-to-ai` MISS 2.44s → HIT 0.92s /
+  1.03s. **Every repeat request is `x-opennext-cache: HIT`** — the
+  edge cache engages live. Honest reading: HITs now run 0.73–2.05s,
+  median ~0.9s, vs the ISR-only HITs' ~1.4–1.9s (median ~1.6s) — a
+  real improvement, but not consistently under 1s. The remaining
+  spread is cold-isolate startup + TLS/network from the measuring VM
+  (a HIT still boots the Worker; the interceptor only skips the
+  Next.js server and the D1 reads). `/admin/login` still 200 with no
+  cache headers. What this buys: the server does almost no work per
+  repeat visit, and warm-isolate / nearby-edge visitors see
+  0.7–0.9s; getting every request under ~1s from cold would need
+  keeping isolates warm, which was not done here.
