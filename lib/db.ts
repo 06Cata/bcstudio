@@ -189,6 +189,23 @@ async function ensureAdminUsers(d1: D1): Promise<void> {
   }
 }
 
+// Incremental-cache + tag-cache tables: create them if missing on every
+// fresh isolate, even when the content tables already exist — same reason
+// as ensureAdminUsers: a live DB seeded before these tables existed would
+// never get them (runDDL only runs on a fresh/empty DB), and without
+// next_cache every cache get()/set() fails silently, so the front would
+// never serve a cache HIT. One batched round trip.
+async function ensureCacheTables(d1: D1): Promise<void> {
+  await batchOrSeq(d1, [
+    d1.prepare(
+      `CREATE TABLE IF NOT EXISTS next_cache (cache_key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`
+    ),
+    d1.prepare(
+      `CREATE TABLE IF NOT EXISTS revalidations (tag TEXT NOT NULL, revalidatedAt INTEGER NOT NULL, stale INTEGER, expire INTEGER default NULL, UNIQUE(tag) ON CONFLICT REPLACE)`
+    ),
+  ]);
+}
+
 // Seed pages added after the live DB was first seeded (e.g. the privacy
 // page) would otherwise never appear: the full seed only runs on a
 // fresh/empty DB. Insert any seed page that is missing (by slug+lang)
@@ -222,6 +239,7 @@ async function ensureSetup(d1: D1): Promise<void> {
       const row = await d1.prepare("SELECT COUNT(*) AS c FROM articles").first();
       if (row && Number(row.c) > 0) {
         await ensureAdminUsers(d1);
+        await ensureCacheTables(d1);
         await ensureSeedPages(d1);
         setupState = "done";
         return;

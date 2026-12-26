@@ -581,5 +581,27 @@ Gmail.
   this deploy) does the same, so it is an OpenNext/Workers quirk of
   `notFound()`, not an ISR regression. Content checks (title present
   / absent) are the correct verification, not status codes.
-- Live TTFB after deploy: (to be measured after the push — see commit
-  note below).
+- **Live bug found after the first deploy (commit `7bd173ca`) and
+  fixed here:** live TTFB did NOT improve (measured 2026-12-27
+  ~00:35 CST, 3 runs each: /zh 2.30/1.93/2.43s, /en 3.03/2.07/2.78s,
+  /es 2.37/2.03/2.07s, /vi 1.92/2.64/2.25s, article
+  2.68/1.73/1.06s — median ~2.1s, worse than the pre-ISR ~1.6s) and
+  every live response carried `x-nextjs-cache: MISS`, even back to
+  back. The header's presence proved the new code WAS live; the
+  cache simply never engaged. Root cause: `ensureSetup()` in
+  `lib/db.ts` early-returns on a healthy seeded DB and only runs
+  `runDDL()` (which holds the `next_cache` / `revalidations` CREATE
+  TABLEs) on a fresh/empty DB — so the live D1 never got the cache
+  tables, and every cache `get()`/`set()` failed silently (caught)
+  into a perpetual MISS. Local testing had masked it because the
+  local D1 was fresh and took the `runDDL` path. Fix: new
+  `ensureCacheTables(d1)` (one batched round trip, two CREATE TABLE
+  IF NOT EXISTS), called in `ensureSetup` on the healthy-DB path —
+  the same pattern as `ensureAdminUsers`, which exists for exactly
+  this reason. Verified locally under live-like conditions (cache
+  tables dropped from a seeded local D1, then dev restarted): first
+  `/zh` is MISS and re-creates both tables, second `/zh` is HIT in
+  0.035s; the full save/delete end-to-end test passes again with no
+  regression.
+- Live TTFB after the fix deploy: (to be measured after the push —
+  see commit note below).
