@@ -1,7 +1,7 @@
 # Cloudflare Workers via OpenNext (Next.js on Workers).
 # Deploy with: npx opennextjs-cloudflare build && npx opennextjs-cloudflare deploy
 # (or `npm run deploy`). The adapter generates .open-next/ and uses this file.
-name = "studio-website-nextjs"
+name = "studio-website"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
@@ -21,7 +21,7 @@ not_found_handling = "none"
 [[d1_databases]]
 binding = "DB"
 database_name = "studio-db-nextjs"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ad7979be-3a7a-4d6c-9fe9-7fedeedba4d1"
 
 # Workers AI (built-in translation for the admin AI-translate button).
 # No API key needed; the binding is free-tier on Cloudflare.
@@ -29,7 +29,7 @@ database_id = "00000000-0000-0000-0000-000000000000"
 binding = "AI"
 
 [vars]
-SITE_URL = "https://studio-website-nextjs.example.workers.dev"
+SITE_URL = "https://studio-website.catalinakuowork.workers.dev"
 
 # Secrets (set in the Cloudflare dashboard or via CLI, never in this file):
 #   npx wrangler secret put ADMIN_USER
