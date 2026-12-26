@@ -1,1 +1,32 @@
-{"dependencies":{"@hono/node-server":"1.13.7","hono":"4.6.5"},"description":"Config-driven studio website template: front site + admin, 4 languages (zh/en/es/vi), SEO fields + AI suggestions panel, products showcase only (no cart). Deployable on Cloudflare Workers + D1.","devDependencies":{"esbuild":"0.24.2"},"engines":{"node":">=20"},"name":"studio-website","private":true,"scripts":{"build":"node build.js","db:migrate:local":"npx wrangler d1 migrations apply studio-db --local","db:migrate:remote":"npx wrangler d1 migrations apply studio-db --remote","dev":"node src/server.js","start":"node src/server.js"},"type":"module","version":"2.2.0"}
+{
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "description": "BC Studio \u2014 studio website template, Next.js (App Router) version. Front site + admin, 4 languages, SEO fields, showcase-only products. Deployable on Cloudflare Workers + D1 via OpenNext.",
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@opennextjs/cloudflare": "1.21.2",
+    "@types/node": "24.3.0",
+    "@types/react": "19.1.0",
+    "@types/react-dom": "19.1.0",
+    "typescript": "5.9.2",
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "studio-website-nextjs",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "db:migrate:local": "npx wrangler d1 migrations apply studio-db-nextjs --local",
+    "db:migrate:remote": "npx wrangler d1 migrations apply studio-db-nextjs --remote",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "dev": "next dev",
+    "opennext": "opennextjs-cloudflare build",
+    "start": "next start"
+  },
+  "version": "1.0.0"
+}

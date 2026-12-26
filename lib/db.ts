@@ -1,0 +1,407 @@
+// Data layer: Cloudflare D1 on Workers (via OpenNext getCloudflareContext),
+// local JSON file (data/db.json) in dev when no D1 binding is present.
+//
+// Lessons from the Hono version — do NOT repeat them:
+// - Schema is UNIQUE(slug, lang) for articles/products (NOT slug-only).
+// - NO schema repair / seed work on every request. ensureSetup() does ONE
+//   cheap probe (SELECT COUNT(*) FROM articles); the full DDL + seed runs
+//   only when the probe fails (tables missing) or the tables are empty
+//   (fresh DB). A module-level flag makes a warm isolate skip even that.
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { seedArticles, seedProducts } from "./data/seed";
+import { seedPages } from "./data/content";
+import { siteConfig as cfg } from "./data/site";
+import { coverFor, heroImage } from "./images";
+
+export const LANGS = ["zh", "en", "es", "vi"] as const;
+export type Lang = (typeof LANGS)[number];
+export type Kind = "articles" | "products" | "pages";
+
+export interface Item {
+  id?: number;
+  slug: string;
+  lang: string;
+  title: string;
+  content: string;
+  excerpt: string;
+  status: string;
+  parent_slug?: string;
+  sort_order?: number;
+  price_label?: string;
+  contact_label?: string;
+  meta_title?: string;
+  meta_description?: string;
+  keywords_short?: string;
+  keywords_long?: string;
+  og_title?: string;
+  og_description?: string;
+  og_image?: string;
+  canonical_url?: string;
+  noindex?: number | boolean;
+  cover_image?: string;
+  cover_alt?: string;
+  created_at?: string;
+  updated_at?: string;
+  [k: string]: any;
+}
+
+export interface Inquiry {
+  id?: number;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  line: string;
+  services: string;
+  budget: string;
+  timeline: string;
+  message: string;
+  attachment_name: string;
+  status: string;
+  created_at?: string;
+}
+
+const FIELDS = ["slug", "lang", "title", "content", "excerpt", "status", "meta_title", "meta_description", "keywords_short", "keywords_long", "og_title", "og_description", "og_image", "canonical_url", "noindex", "cover_image", "cover_alt"];
+const PRODUCT_FIELDS = [...FIELDS, "price_label", "contact_label"];
+const PAGE_FIELDS = ["slug", "lang", "title", "content", "excerpt", "status", "parent_slug", "sort_order", "meta_title", "meta_description", "keywords_short", "keywords_long", "noindex", "cover_image", "cover_alt"];
+const ALL_FIELDS = [...new Set([...FIELDS, ...PRODUCT_FIELDS, ...PAGE_FIELDS])];
+
+const fieldsFor = (kind: Kind) =>
+  kind === "products" ? PRODUCT_FIELDS : kind === "pages" ? PAGE_FIELDS : FIELDS;
+const tableFor = (kind: Kind) => kind;
+
+const DDL = `
+CREATE TABLE IF NOT EXISTS articles (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', og_title TEXT NOT NULL DEFAULT '', og_description TEXT NOT NULL DEFAULT '', og_image TEXT NOT NULL DEFAULT '', canonical_url TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang));
+CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', price_label TEXT NOT NULL DEFAULT '', contact_label TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', og_title TEXT NOT NULL DEFAULT '', og_description TEXT NOT NULL DEFAULT '', og_image TEXT NOT NULL DEFAULT '', canonical_url TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang));
+CREATE TABLE IF NOT EXISTS pages (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', parent_slug TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang));
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS inquiries (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', services TEXT NOT NULL DEFAULT '', budget TEXT NOT NULL DEFAULT '', timeline TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', attachment_name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_articles_slug_lang ON articles(slug, lang);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_products_slug_lang ON products(slug, lang);
+`;
+
+// ---- environment ---------------------------------------------------------
+let cachedEnv: any = undefined; // undefined = not tried yet
+export async function getEnv(): Promise<any> {
+  if (cachedEnv !== undefined) return cachedEnv;
+  try {
+    const ctx: any = await (getCloudflareContext() as any);
+    cachedEnv = ctx?.env ?? null;
+  } catch {
+    cachedEnv = null;
+  }
+  return cachedEnv;
+}
+
+export function envVar(env: any, key: string): string {
+  return (env?.[key] ?? process.env[key] ?? "") as string;
+}
+
+type D1Stmt = {
+  bind(...v: any[]): D1Stmt;
+  all(): Promise<{ results?: any[] }>;
+  first(): Promise<any>;
+  run(): Promise<any>;
+};
+type D1 = { prepare(sql: string): D1Stmt; batch?(stmts: D1Stmt[]): Promise<any[]> };
+
+async function getD1(): Promise<D1 | null> {
+  const env = await getEnv();
+  return (env?.DB as D1) ?? null;
+}
+
+// ---- setup: probe once, seed only on a fresh/empty DB --------------------
+let setupState: "unknown" | "pending" | "done" = "unknown";
+let setupPromise: Promise<void> | null = null;
+
+async function runDDL(d1: D1) {
+  for (const stmt of DDL.split(";").map((s) => s.trim()).filter(Boolean)) {
+    await d1.prepare(stmt).run();
+  }
+}
+
+async function seedAll(d1: D1) {
+  const withCover = (r: any) => ({ ...r, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
+  for (const r of seedArticles) await saveRow(d1, "articles", withCover(r));
+  for (const r of seedProducts) await saveRow(d1, "products", withCover(r));
+  for (const r of seedPages) await saveRow(d1, "pages", withCover(r));
+}
+
+async function ensureSetup(d1: D1): Promise<void> {
+  if (setupState === "done") return;
+  if (setupPromise) return setupPromise;
+  setupPromise = (async () => {
+    try {
+      const row = await d1.prepare("SELECT COUNT(*) AS c FROM articles").first();
+      if (row && Number(row.c) > 0) {
+        setupState = "done";
+        return;
+      }
+      // Tables exist but are empty (or the count query itself worked on a
+      // fresh DB): create anything missing, then seed.
+      await runDDL(d1);
+      await seedAll(d1);
+    } catch {
+      // Tables missing entirely (or DDL needed): create + seed.
+      await runDDL(d1);
+      await seedAll(d1);
+    }
+    setupState = "done";
+  })();
+  return setupPromise;
+}
+
+// ---- local JSON fallback (dev without D1) --------------------------------
+let mem: any = null;
+async function loadJson(): Promise<any> {
+  if (mem) return mem;
+  const { promises: fs } = await import("fs");
+  const path = await import("path");
+  const file = path.join(process.cwd(), "data", "db.json");
+  try {
+    mem = JSON.parse(await fs.readFile(file, "utf-8"));
+    mem.pages = mem.pages || [];
+    mem.inquiries = mem.inquiries || [];
+    mem.settings = mem.settings || {};
+  } catch {
+    const withCover = (r: any, i: number) => ({ id: i + 1, ...r, noindex: 0, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
+    mem = {
+      articles: seedArticles.map((a, i) => withCover(a, i)),
+      products: seedProducts.map((a, i) => withCover(a, i)),
+      pages: seedPages.map((a, i) => withCover(a, i)),
+      inquiries: [],
+      settings: {},
+    };
+    try {
+      await fs.mkdir(path.join(process.cwd(), "data"), { recursive: true });
+      await fs.writeFile(file, JSON.stringify(mem, null, 2));
+    } catch { /* read-only fs: keep in memory */ }
+  }
+  return mem;
+}
+async function persistJson() {
+  if (!mem) return;
+  try {
+    const { promises: fs } = await import("fs");
+    const path = await import("path");
+    await fs.writeFile(path.join(process.cwd(), "data", "db.json"), JSON.stringify(mem, null, 2));
+  } catch { /* Workers / read-only: ignore */ }
+}
+
+function row(r: any): Item | null {
+  if (!r) return null;
+  const out: any = { ...r, noindex: !!r.noindex };
+  for (const k of ALL_FIELDS) if (out[k] === undefined) out[k] = "";
+  if (out.parent_slug === undefined) out.parent_slug = "";
+  if (out.sort_order === undefined) out.sort_order = 0;
+  return out as Item;
+}
+
+// ---- D1 row write (upsert by slug+lang) ----------------------------------
+async function saveRow(d1: D1, kind: Kind, data: any): Promise<number> {
+  const f = fieldsFor(kind);
+  const table = tableFor(kind);
+  const val = (x: string) => (x === "noindex" ? (data[x] ? 1 : 0) : data[x] ?? "");
+  const setSql = `${f.map((x) => `${x} = ?`).join(", ")}, updated_at = datetime('now')`;
+  if (data.id) {
+    await d1.prepare(`UPDATE ${table} SET ${setSql} WHERE id = ?`).bind(...f.map(val), Number(data.id)).run();
+    return Number(data.id);
+  }
+  const existing = await d1.prepare(`SELECT id FROM ${table} WHERE slug = ? AND lang = ?`).bind(data.slug, data.lang).first();
+  if (existing) {
+    await d1.prepare(`UPDATE ${table} SET ${setSql} WHERE id = ?`).bind(...f.map(val), Number(existing.id)).run();
+    return Number(existing.id);
+  }
+  const r = await d1.prepare(`INSERT INTO ${table} (${f.join(", ")}) VALUES (${f.map(() => "?").join(", ")})`).bind(...f.map(val)).run();
+  return r?.meta?.last_row_id ?? 0;
+}
+
+// ---- public API ----------------------------------------------------------
+export async function list(kind: Kind, lang: string, onlyPublished = true): Promise<Item[]> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const { results } = await d1.prepare(
+      `SELECT * FROM ${tableFor(kind)} WHERE lang = ? ${onlyPublished ? "AND status='published'" : ""} ORDER BY ${kind === "pages" ? "sort_order ASC, id ASC" : "id ASC"}`
+    ).bind(lang).all().catch(() => ({ results: [] }));
+    return (results || []).map(row) as Item[];
+  }
+  const db = await loadJson();
+  return db[kind].filter((r: any) => r.lang === lang && (!onlyPublished || r.status === "published")).map(row).filter((x: Item | null): x is Item => x !== null);
+}
+
+export async function get(kind: Kind, slug: string, lang: string): Promise<Item | null> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    return row(await d1.prepare(`SELECT * FROM ${tableFor(kind)} WHERE slug = ? AND lang = ?`).bind(slug, lang).first());
+  }
+  const db = await loadJson();
+  return row(db[kind].find((r: any) => r.slug === slug && r.lang === lang)) ?? null;
+}
+
+export async function getById(kind: Kind, id: number): Promise<Item | null> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    return row(await d1.prepare(`SELECT * FROM ${tableFor(kind)} WHERE id = ?`).bind(Number(id)).first());
+  }
+  const db = await loadJson();
+  return row(db[kind].find((r: any) => r.id === Number(id))) ?? null;
+}
+
+export async function listAll(kind: Kind): Promise<Item[]> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const { results } = await d1.prepare(
+      `SELECT * FROM ${tableFor(kind)} ORDER BY ${kind === "pages" ? "lang, sort_order, id" : "lang, id"}`
+    ).all().catch(() => ({ results: [] }));
+    return (results || []).map(row) as Item[];
+  }
+  const db = await loadJson();
+  return [...db[kind]].map(row).filter((x: Item | null): x is Item => x !== null);
+}
+
+export async function save(kind: Kind, data: any): Promise<number> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    return saveRow(d1, kind, data);
+  }
+  const db = await loadJson();
+  if (data.id) {
+    const i = db[kind].findIndex((r: any) => r.id === Number(data.id));
+    if (i >= 0) db[kind][i] = { ...db[kind][i], ...data, id: Number(data.id), noindex: !!data.noindex };
+  } else {
+    const ex = db[kind].find((r: any) => r.slug === data.slug && r.lang === data.lang);
+    if (ex) {
+      Object.assign(ex, data, { id: ex.id, noindex: !!data.noindex });
+      data.id = ex.id;
+    } else {
+      const id = Math.max(0, ...db[kind].map((r: any) => r.id)) + 1;
+      db[kind].push({ id, ...data, noindex: !!data.noindex });
+      data.id = id;
+    }
+  }
+  await persistJson();
+  return Number(data.id);
+}
+
+export async function remove(kind: Kind, id: number): Promise<void> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    await d1.prepare(`DELETE FROM ${tableFor(kind)} WHERE id = ?`).bind(Number(id)).run();
+    return;
+  }
+  const db = await loadJson();
+  db[kind] = db[kind].filter((r: any) => r.id !== Number(id));
+  await persistJson();
+}
+
+export async function getSetting(key: string): Promise<any> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const r = await d1.prepare(`SELECT value FROM settings WHERE key = ?`).bind(key).first().catch(() => null);
+    return r ? JSON.parse(r.value) : null;
+  }
+  const db = await loadJson();
+  return db.settings[key] ?? null;
+}
+
+export async function setSetting(key: string, value: any): Promise<void> {
+  const v = JSON.stringify(value);
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    await d1.prepare(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(key, v).run();
+    return;
+  }
+  const db = await loadJson();
+  db.settings[key] = value;
+  await persistJson();
+}
+
+export async function getAllSettings(): Promise<Record<string, any>> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const { results } = await d1.prepare(`SELECT key, value FROM settings`).all().catch(() => ({ results: [] }));
+    const out: Record<string, any> = {};
+    for (const r of results || []) {
+      try { out[r.key] = JSON.parse(r.value); } catch { /* ignore */ }
+    }
+    return out;
+  }
+  const db = await loadJson();
+  return { ...db.settings };
+}
+
+export async function addInquiry(data: any): Promise<number> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const r = await d1.prepare(
+      `INSERT INTO inquiries (name, company, email, phone, line, services, budget, timeline, message, attachment_name, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`
+    ).bind(data.name || "", data.company || "", data.email || "", data.phone || "", data.line || "", data.services || "", data.budget || "", data.timeline || "", data.message || "", data.attachment_name || "").run();
+    return r?.meta?.last_row_id ?? 0;
+  }
+  const db = await loadJson();
+  const id = Math.max(0, ...db.inquiries.map((r: any) => r.id)) + 1;
+  db.inquiries.push({ id, ...data, status: "new", created_at: new Date().toISOString() });
+  await persistJson();
+  return id;
+}
+
+export async function listInquiries(): Promise<Inquiry[]> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const { results } = await d1.prepare(`SELECT * FROM inquiries ORDER BY id DESC`).all().catch(() => ({ results: [] }));
+    return (results || []) as Inquiry[];
+  }
+  const db = await loadJson();
+  return [...db.inquiries].reverse();
+}
+
+export async function updateInquiry(id: number, status: string): Promise<void> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    await d1.prepare(`UPDATE inquiries SET status = ? WHERE id = ?`).bind(status, Number(id)).run();
+    return;
+  }
+  const db = await loadJson();
+  const it = db.inquiries.find((r: any) => r.id === Number(id));
+  if (it) it.status = status;
+  await persistJson();
+}
+
+export async function removeInquiry(id: number): Promise<void> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    await d1.prepare(`DELETE FROM inquiries WHERE id = ?`).bind(Number(id)).run();
+    return;
+  }
+  const db = await loadJson();
+  db.inquiries = db.inquiries.filter((r: any) => r.id !== Number(id));
+  await persistJson();
+}
+
+// Merged runtime settings: config defaults + stored overrides.
+export async function getSiteSettings(): Promise<{ site: any; nav: any }> {
+  const stored: Record<string, any> = await getAllSettings().catch(() => ({}));
+  const site = { ...cfg, ...(stored.site || {}) };
+  site.analytics = { ...cfg.analytics, ...((stored.site || {}).analytics || {}) };
+  site.colours = { ...cfg.colours, ...((stored.site || {}).colours || {}) };
+  site.sections = { ...cfg.sections, ...((stored.site || {}).sections || {}) };
+  site.pricing = (stored.site && stored.site.pricing) || cfg.pricing;
+  const { defaultNav } = await import("./data/content");
+  const nav = stored.nav || defaultNav;
+  return { site, nav };
+}
+
+export { heroImage };

@@ -1,7 +1,8 @@
-node_modules/
 .env
+.env.local
+node_modules/
+.next/
+.open-next/
 dist/
+data/db.json
 .wrangler/
-data/
-public/uploads/*
-!public/uploads/.gitkeep
