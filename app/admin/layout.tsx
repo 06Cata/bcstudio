@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isOwner } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,9 @@ const NAV = [
   { href: "/admin/settings", label: "設定" },
 ];
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const owner = await isOwner();
+  const nav = owner ? [...NAV, { href: "/admin/users", label: "使用者" }] : NAV;
   return (
     <>
       <header>
@@ -21,7 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             BC Studio ADMIN
           </Link>
           <nav>
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <Link key={n.href} href={n.href}>
                 {n.label}
               </Link>

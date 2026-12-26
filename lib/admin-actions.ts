@@ -2,7 +2,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { isAuthed } from "@/lib/auth";
+import { isAuthed, isOwner, getAdminSession } from "@/lib/auth";
 import {
   LANGS,
   listAll,
@@ -13,12 +13,58 @@ import {
   getAllSettings,
   updateInquiry,
   removeInquiry,
+  listAdminUsers,
+  addAdminUser,
+  removeAdminUser,
+  countOwners,
+  type AdminRole,
   type Kind,
 } from "@/lib/db";
 import { themeSets, presets, defaultNav } from "@/lib/data/content";
 
 export async function requireAdmin(): Promise<void> {
   if (!(await isAuthed())) redirect("/admin/login");
+}
+
+// Owner-only gate (password login, or a Google login whose allowlist role
+// is owner). Non-owners are sent back to the users page with a flag — the
+// page renders a clear "owner only" message instead of the list.
+export async function requireOwner(): Promise<void> {
+  await requireAdmin();
+  if (!(await isOwner())) redirect("/admin/users?denied=1");
+}
+
+// ── Admin users (allowlist) ──
+export async function addAdminUserAction(formData: FormData): Promise<void> {
+  await requireOwner();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const name = String(formData.get("name") || "").trim();
+  const role = String(formData.get("role") || "editor") as AdminRole;
+  try {
+    await addAdminUser(email, name, role);
+  } catch {
+    redirect("/admin/users?error=add");
+  }
+  redirect("/admin/users");
+}
+
+export async function removeAdminUserAction(id: number): Promise<void> {
+  await requireOwner();
+  const users = await listAdminUsers();
+  const target = users.find((u) => u.id === Number(id));
+  if (!target) redirect("/admin/users");
+  // Never remove the last owner — otherwise nobody could manage users.
+  if (target.role === "owner" && (await countOwners()) <= 1) {
+    redirect("/admin/users?error=last-owner");
+  }
+  // A Google login may not remove its own row (use the password login for
+  // that, or have another owner do it).
+  const session = await getAdminSession();
+  if (session?.method === "google" && session.email === target.email) {
+    redirect("/admin/users?error=self");
+  }
+  await removeAdminUser(Number(id));
+  redirect("/admin/users");
 }
 
 const FIELDS = [

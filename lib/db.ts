@@ -61,6 +61,31 @@ export interface Inquiry {
   created_at?: string;
 }
 
+// Admin allowlist: only Gmail addresses in this table may log in to the
+// admin with Google. Roles: owner (manage users + everything), admin
+// (content + users page is owner-only, so admin == content for now),
+// editor (content only). The users page itself enforces owner-only.
+export type AdminRole = "owner" | "admin" | "editor";
+export const ADMIN_ROLES: AdminRole[] = ["owner", "admin", "editor"];
+
+export interface AdminUser {
+  id?: number;
+  email: string;
+  name: string;
+  role: AdminRole;
+  created_at?: string;
+}
+
+// First owner, seeded when the table is created empty. Kuo's work Gmail —
+// the Cloudflare/GitHub account owner. A future owner (template buyer)
+// logs in with the password login (owner-equivalent) and manages this
+// table from /admin/users; the seed only fires while the table is empty.
+export const OWNER_SEED: AdminUser = {
+  email: "catalinakuowork@gmail.com",
+  name: "Kuo",
+  role: "owner",
+};
+
 const FIELDS = ["slug", "lang", "title", "content", "excerpt", "status", "meta_title", "meta_description", "keywords_short", "keywords_long", "og_title", "og_description", "og_image", "canonical_url", "noindex", "cover_image", "cover_alt"];
 const PRODUCT_FIELDS = [...FIELDS, "price_label", "contact_label"];
 const PAGE_FIELDS = ["slug", "lang", "title", "content", "excerpt", "status", "parent_slug", "sort_order", "meta_title", "meta_description", "keywords_short", "keywords_long", "noindex", "cover_image", "cover_alt"];
@@ -76,6 +101,7 @@ CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, slug 
 CREATE TABLE IF NOT EXISTS pages (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', parent_slug TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS inquiries (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', services TEXT NOT NULL DEFAULT '', budget TEXT NOT NULL DEFAULT '', timeline TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', attachment_name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'editor', created_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE UNIQUE INDEX IF NOT EXISTS uq_articles_slug_lang ON articles(slug, lang);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_products_slug_lang ON products(slug, lang);
 `;
@@ -127,6 +153,25 @@ async function seedAll(d1: D1) {
   for (const r of seedPages) await saveRow(d1, "pages", withCover(r));
 }
 
+// Admin allowlist table: create it if missing and seed the first owner
+// only while the table is empty. Runs on every fresh isolate (once, via
+// setupState) even when the content tables already exist — otherwise a
+// live DB created before this table existed would never get it.
+async function ensureAdminUsers(d1: D1): Promise<void> {
+  await d1
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'editor', created_at TEXT NOT NULL DEFAULT (datetime('now')))`
+    )
+    .run();
+  const row = await d1.prepare("SELECT COUNT(*) AS c FROM admin_users").first().catch(() => null);
+  if (row && Number(row.c) === 0) {
+    await d1
+      .prepare(`INSERT OR IGNORE INTO admin_users (email, name, role) VALUES (?, ?, ?)`)
+      .bind(OWNER_SEED.email, OWNER_SEED.name, OWNER_SEED.role)
+      .run();
+  }
+}
+
 async function ensureSetup(d1: D1): Promise<void> {
   if (setupState === "done") return;
   if (setupPromise) return setupPromise;
@@ -134,6 +179,7 @@ async function ensureSetup(d1: D1): Promise<void> {
     try {
       const row = await d1.prepare("SELECT COUNT(*) AS c FROM articles").first();
       if (row && Number(row.c) > 0) {
+        await ensureAdminUsers(d1);
         setupState = "done";
         return;
       }
@@ -141,10 +187,12 @@ async function ensureSetup(d1: D1): Promise<void> {
       // fresh DB): create anything missing, then seed.
       await runDDL(d1);
       await seedAll(d1);
+      await ensureAdminUsers(d1);
     } catch {
       // Tables missing entirely (or DDL needed): create + seed.
       await runDDL(d1);
       await seedAll(d1);
+      await ensureAdminUsers(d1);
     }
     setupState = "done";
   })();
@@ -163,6 +211,12 @@ async function loadJson(): Promise<any> {
     mem.pages = mem.pages || [];
     mem.inquiries = mem.inquiries || [];
     mem.settings = mem.settings || {};
+    // DB files created before the allowlist existed have no admin_users
+    // key — seed the first owner once, same rule as D1 (only when missing).
+    if (!Array.isArray(mem.admin_users)) {
+      mem.admin_users = [{ id: 1, ...OWNER_SEED, created_at: new Date().toISOString() }];
+      await persistJson();
+    }
   } catch {
     const withCover = (r: any, i: number) => ({ id: i + 1, ...r, noindex: 0, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
     mem = {
@@ -171,6 +225,7 @@ async function loadJson(): Promise<any> {
       pages: seedPages.map((a, i) => withCover(a, i)),
       inquiries: [],
       settings: {},
+      admin_users: [{ id: 1, ...OWNER_SEED, created_at: new Date().toISOString() }],
     };
     try {
       await fs.mkdir(path.join(process.cwd(), "data"), { recursive: true });
@@ -389,6 +444,76 @@ export async function removeInquiry(id: number): Promise<void> {
   const db = await loadJson();
   db.inquiries = db.inquiries.filter((r: any) => r.id !== Number(id));
   await persistJson();
+}
+
+// ---- Admin allowlist (admin_users) --------------------------------------
+export async function listAdminUsers(): Promise<AdminUser[]> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const { results } = await d1
+      .prepare(`SELECT * FROM admin_users ORDER BY id ASC`)
+      .all()
+      .catch(() => ({ results: [] }));
+    return (results || []) as AdminUser[];
+  }
+  const db = await loadJson();
+  return [...(db.admin_users || [])] as AdminUser[];
+}
+
+export async function getAdminUser(email: string): Promise<AdminUser | null> {
+  const key = String(email || "").trim().toLowerCase();
+  if (!key) return null;
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const r = await d1.prepare(`SELECT * FROM admin_users WHERE email = ?`).bind(key).first().catch(() => null);
+    return (r as AdminUser | null) ?? null;
+  }
+  const db = await loadJson();
+  return (db.admin_users || []).find((u: any) => String(u.email || "").toLowerCase() === key) ?? null;
+}
+
+export async function addAdminUser(email: string, name: string, role: AdminRole): Promise<number> {
+  const key = String(email || "").trim().toLowerCase();
+  if (!key || !key.includes("@")) throw new Error("email 格式不正確");
+  if (!ADMIN_ROLES.includes(role)) throw new Error("角色不正確");
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    const existing = await getAdminUser(key);
+    if (existing) throw new Error("這個 Gmail 已經在名單裡了");
+    const r = await d1
+      .prepare(`INSERT INTO admin_users (email, name, role) VALUES (?, ?, ?)`)
+      .bind(key, String(name || "").trim(), role)
+      .run();
+    return r?.meta?.last_row_id ?? 0;
+  }
+  const db = await loadJson();
+  if ((db.admin_users || []).some((u: any) => String(u.email || "").toLowerCase() === key)) {
+    throw new Error("這個 Gmail 已經在名單裡了");
+  }
+  const id = Math.max(0, ...(db.admin_users || []).map((u: any) => u.id)) + 1;
+  db.admin_users.push({ id, email: key, name: String(name || "").trim(), role, created_at: new Date().toISOString() });
+  await persistJson();
+  return id;
+}
+
+export async function removeAdminUser(id: number): Promise<void> {
+  const d1 = await getD1();
+  if (d1) {
+    await ensureSetup(d1);
+    await d1.prepare(`DELETE FROM admin_users WHERE id = ?`).bind(Number(id)).run();
+    return;
+  }
+  const db = await loadJson();
+  db.admin_users = (db.admin_users || []).filter((u: any) => u.id !== Number(id));
+  await persistJson();
+}
+
+export async function countOwners(): Promise<number> {
+  const users = await listAdminUsers();
+  return users.filter((u) => u.role === "owner").length;
 }
 
 // Merged runtime settings: config defaults + stored overrides.

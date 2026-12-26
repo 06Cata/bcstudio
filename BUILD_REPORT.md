@@ -230,3 +230,97 @@ Default admin login (placeholder, change before real use):
 - Admin password is the placeholder; change it before real use.
 - `wrangler.toml` has a placeholder `database_id` and placeholder
   `SITE_URL`.
+
+## Gmail login + admin-users allowlist (added 2026-12-26, Kuo 22:37 CST)
+
+Kuo's requirement, in her words: the site will later be sold/given to
+different owners, so there must be a table managing permissions — only
+people in the table can log in to the admin. Login method confirmed:
+Gmail.
+
+- **New D1 table `admin_users`** (created in code by `lib/db.ts`, same
+  pattern as the other tables — `CREATE TABLE IF NOT EXISTS` + seed only
+  while empty, never on every request): `id INTEGER PRIMARY KEY
+  AUTOINCREMENT, email TEXT NOT NULL UNIQUE (lowercased), name TEXT
+  NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'editor', created_at
+  TEXT NOT NULL DEFAULT (datetime('now'))`. Seeded with one row:
+  `catalinakuowork@gmail.com`, role `owner` (Kuo — her work Gmail, the
+  Cloudflare/GitHub account owner). The repo migrations
+  (`migrations/0001_init.sql` + `0002_v2.sql`) remain incompatible with
+  the app's DDL and were NOT touched or re-run for this.
+- **Roles**: `owner` (manage the users table + everything), `admin`
+  (content; the users page is owner-only, so today admin == editor for
+  content), `editor` (content only). Enforcement today: only owners can
+  open `/admin/users`; every admin page re-checks the allowlist on each
+  request, so removing a user revokes them immediately.
+- **Google login — plain OAuth2, no new dependency** (`lib/google-oauth.ts`).
+  Why not Auth.js (NextAuth v5): this codebase has zero auth dependencies
+  and its session is a single cookie (`lib/auth.ts`); Auth.js would add
+  the next-auth package, route handlers and session tables, and its Edge /
+  Workers runtime support under OpenNext is finicky. Google's OAuth2 code
+  flow is three `fetch()` calls (authorize redirect, token exchange at
+  `oauth2.googleapis.com/token`, userinfo at
+  `openidconnect.googleapis.com/v1/userinfo`) — fetch-only, so it runs
+  unchanged in the Workers runtime and reuses the existing cookie scheme.
+  After Google login the email (lowercased) is checked against
+  `admin_users`; not in the table → denied with a clear
+  「此帳號沒有後台權限」 message, no session. In the table → an
+  HMAC-signed cookie (`studio_google`, email + role + 8h expiry, key =
+  `SESSION_SECRET`), same shape as the password session. The login page
+  shows a prominent 「使用 Gmail 登入」 button (only when
+  `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set; otherwise a note
+  that Google login is not configured yet). **The username/password form
+  is kept as a fallback** — removing it before Google login is verified
+  live would risk lockout. Logout clears both session cookies.
+- **Users management page `/admin/users`** (owner only, linked in the
+  admin nav as 「使用者」 only for owners): lists users with roles, add
+  by email + name + role, remove with guards — cannot remove the last
+  owner, cannot remove your own row from a Google login.
+- **Handover flow for a future owner**: the new owner logs in with the
+  password login (owner-equivalent), opens `/admin/users`, adds their
+  Gmail, then removes Kuo's row. The Kuo seed only fires while the table
+  is empty, so it does not come back after removal.
+- **Local verification (2026-12-26, all passed)**:
+  - `npm run build` passes; new routes `/admin/users`,
+    `/api/auth/google`, `/api/auth/google/callback` in the route list.
+  - Allowlist unit test (real `lib/db.ts` functions, tsx, 14 checks):
+    seeded owner exists, lookup case-insensitive, out-of-table/empty
+    email → null, add editor (stored lowercased), duplicate/invalid
+    email/invalid role throw, `countOwners` 1, remove works, owner
+    survives cleanup. Test scripts deleted after the run; test user
+    removed from `data/db.json` (verified 0 rows left).
+  - HTTP smoke tests (prod server): unauthenticated `/admin/users` →
+    307 to login; `/api/auth/google` without credentials → 303 to
+    `/admin/login?error=google-not-configured`; callback without
+    code/state → 303 `?error=google-failed`; password login → 303;
+    owner session sees `/admin/users` 200 with Kuo's row + add form and
+    the 「使用者」 nav link; editor session (signed test cookie) gets
+    `/admin/articles` 200 but `/admin/users` shows the owner-only message
+    and the nav hides the link; wrong-secret cookie → 307 login; login
+    page shows the 「尚未設定 Google 登入」 note (button hidden until
+    configured); `/en`, `/es`, `/vi`, `/admin/database` still 200.
+  - **NOT verified locally**: the real Google button flow (no Google
+    OAuth client exists yet) — the authorize redirect, code exchange and
+    userinfo calls are code-reviewed only. First live test must click the
+    Gmail button after the secrets are set.
+- **Still to do (Kuo + deploy)**:
+  1. Create the Google Cloud OAuth client (steps below) and set
+     `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` as Cloudflare secrets
+     on the `studio-website` service (never in the repo; `.env.example`
+     has empty placeholders).
+  2. Authorized redirect URI (exact): `https://studio-website.catalinakuowork.workers.dev/api/auth/google/callback`.
+  3. Google Cloud steps: console.cloud.google.com → new or existing
+     project → APIs & Services → OAuth consent screen → User type
+     External → fill app name / user support email /
+     developer contact email → add scopes `openid`, `email`, `profile`
+     → add test users if the app stays in Testing (only test users can
+     log in while in Testing; publish the app to let any allowlisted
+     Gmail in) → Credentials → Create Credentials → OAuth client ID →
+     Application type **Web application** → Authorized redirect URIs →
+     paste the URI above → Create → copy Client ID + Client Secret into
+     the Cloudflare secrets → redeploy → click 「使用 Gmail 登入」 on
+     `/admin/login` and confirm Kuo's Gmail enters the admin.
+  4. After the first successful Gmail login, the password form can stay
+     as a fallback (recommended) or be removed later by decision.
+- Pushed to GitHub (commit SHA in the deployment record in
+  `WORKFLOW.md` / `GOAL.md`).
