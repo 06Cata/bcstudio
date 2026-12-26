@@ -33,6 +33,11 @@ table{width:100%;border-collapse:collapse;background:#fff}td,th{border:1px solid
 .stagger1{transform:translateY(10px)}.stagger2{transform:translateY(-6px)}
 @media(max-width:760px){.stagger1,.stagger2{transform:none}}
 .langswitch{display:flex;gap:4px;margin-left:8px}.langswitch a{border:2px solid var(--ink);padding:3px 8px;text-decoration:none;font-weight:800;font-size:12px;background:#fff}.langswitch a.on{background:var(--ink);color:#fff}
+/* v2.5: visible 後台 / Admin button in the header (all languages, desktop
+   and mobile). Sits outside <nav> because nav is hidden on mobile. Biga
+   editorial: solid ink block, no generic blue button. */
+.adminbtn{display:inline-block;background:var(--ink);color:#fff;padding:5px 12px;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.05em;border:2px solid var(--ink);white-space:nowrap}
+@media(max-width:760px){.adminbtn{padding:4px 8px;font-size:12px}header .wrap{gap:10px}.langswitch a{padding:3px 5px}.logo{font-size:22px}}
 .drop{position:relative;display:inline-block}.dropmenu{display:none;position:absolute;top:100%;left:0;background:#fff;border:2px solid var(--ink);min-width:180px;z-index:30}.dropmenu a{display:block;padding:8px 12px}.drop:hover .dropmenu,.drop:focus-within .dropmenu{display:block}
 fieldset{border:2px solid var(--ink);margin:4px 0 12px;padding:12px}legend{font-weight:800;font-size:13px}
 .check{display:block;font-weight:400;font-size:14px;margin:2px 0}

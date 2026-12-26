@@ -350,15 +350,15 @@ URL for the retry.
   pages, `/admin/login`, `/sitemap.xml`, `/robots.txt` all 200.
 - Total: 20 checks passed, 0 failed.
 
-## Still needs a manual step (NOT done by this push)
+## Migration 0002 — applied to live D1 on 2026-12-26 21:21 (was a manual step, now DONE)
 
-Apply the corrected `migrations/0002_v2.sql` to the live D1 — raw file:
-https://raw.githubusercontent.com/06Cata/bcstudio/main/migrations/0002_v2.sql
-— via the D1 console (paste the file verbatim, add nothing) or
-`npx wrangler d1 migrations apply studio-db --remote`. Until then the
-live site shows the full zh catalogue + all pages, and en/es/vi
-article/product detail pages 404. The Workers service does not run
-migrations on git push, so pushing this file alone changes nothing live.
+Applied via the D1 console (raw file above, comments stripped only,
+all SQL verbatim). Verified after: articles 25 columns, products 28
+columns, uq_*_slug_lang + idx_*_slug_lang exist, no *_old / *_new
+tables left, zh rows intact (3 + 3); /en/articles/from-digital-to-ai,
+/en/products/studio-website-template, /zh/products, /en /es /vi
+article lists all 200. See the "Migration 0002 — DONE on live"
+section near the end of this file for the full record.
 
 ---
 
@@ -474,14 +474,92 @@ fixes, alongside the slug UNIQUE.
   `/robots.txt` all 200.
 - Total: **36 checks passed, 0 failed.**
 
-## Still needs a manual step (NOT done by this push)
+## Migration 0002 — DONE on live (2026-12-26 21:21–21:22 CST)
 
-Apply the corrected `migrations/0002_v2.sql` (v2.4) to the live D1 —
-raw file:
-https://raw.githubusercontent.com/06Cata/bcstudio/main/migrations/0002_v2.sql
-— via the D1 console (paste the file verbatim, add nothing) or
-`npx wrangler d1 migrations apply studio-db --remote`. Until then the
-live site shows the full zh catalogue + all pages, and en/es/vi
-article/product detail pages 404 — and live product titles render
-empty (no `title` column yet). The Workers service does not run
-migrations on git push, so pushing this file alone changes nothing live.
+v2.4 was applied to live D1 via the D1 console (comments stripped only,
+all SQL verbatim, no extra statements). Verified after: articles 25
+columns, products 28 columns, uq_articles_slug_lang / uq_products_slug_lang
+and idx_*_slug_lang exist, no *_old / *_new tables left, zh rows intact
+(3 + 3). Live checks all 200: /en/articles/from-digital-to-ai (full
+English article), /en/products/studio-website-template (title now shows,
+"Studio Website Template, From NT$15,000"), /zh/products (3 products),
+/en/articles, /es/articles, /vi/articles (no trailing slash) each show 3
+articles in that language. Known separate issue, NOT migration: list
+paths WITH a trailing slash (e.g. /es/articles/) 404 on ALL languages
+including /zh/articles/ — the Worker router does not accept a trailing
+slash on list paths. Fix by redirecting trailing-slash URLs to the
+no-slash version (future change, not in this push).
+
+## v2.5 — slow site + missing admin button (2026-12-26 21:27–21:35)
+
+Kuo reported: every page takes ~10s and the connection drops on her
+phone; she could not find the admin button (only a tiny footer "Admin"
+text link next to Sitemap).
+
+Confirmed cause — TWO compounding bugs, both verified in code:
+1. `src/worker.js` called `makeApp(env)` inside `fetch()` on EVERY
+   request, creating a new Hono app each time and resetting the
+   module-level `schemaReady` flag. So the "first request per isolate"
+   middleware ran on every single request, not once per isolate.
+2. That middleware ran `ensureSchema()` + `seedD1IfEmpty()`: 7 DDL
+   statements + 4 PRAGMA repair probes + 3 listAll + 36 per-row `get`
+   (12 seed articles + 12 products + 12 pages) = 50 sequential D1
+   statements, measured with a counting stub. On free-tier D1 each
+   round trip is slow, so ~50 sequential statements ≈ 10s TTFB on
+   every request — not a one-off cold start (repeat curls to /zh were
+   9–13s), which also explains the dropped connections on mobile.
+   Migration 0002 v2.4 was already applied to live D1, so the schema
+   no longer needs repairing on every request.
+
+Fix (no new service, no paid plan, no new dependency, no data/copy/
+price/password change):
+- `src/worker.js`: the app is created ONCE per isolate (module-level
+  memo). Env bindings are stable per deployment, so capturing the
+  first request's env is safe.
+- `src/app.js` middleware is now probe-first: ONE cheap query
+  (`SELECT (SELECT COUNT(*) FROM articles) … products … pages`) proves
+  the DB is set up and seeded. The full ensureSchema + seed sequence
+  runs ONLY when the probe fails (tables missing) or the tables are
+  empty (fresh DB). No D1 (local JSON dev) skips it entirely. The
+  `schemaReady` flag remains as a second layer so a warm isolate skips
+  even the probe.
+- Admin button: visible 後台 / Admin button in the site header on
+  every page, all 4 languages (zh 後台, en/es Admin, vi Quản trị,
+  new `admin` key in src/i18n.js), styled as a solid ink block to fit
+  the Biga editorial design. It sits OUTSIDE `<nav>` because nav is
+  hidden on mobile — the button stays visible on phones. Footer
+  "Admin" link kept.
+
+Verification (local, 2026-12-26, node:sqlite counting D1 stub):
+- Healthy pre-seeded DB, NEW app instance (new isolate): first /zh
+  took 4 D1 statements (1 probe + settings + 2 lists) in 3ms, rows
+  unchanged (12/12/12), no re-seed. Old cost measured on the same DB:
+  ensureSchema + seedD1IfEmpty = 50 D1 statements — the per-request
+  cost v2.5 removes. Same isolate, second /zh: 3 statements (probe
+  skipped), 2ms.
+- Fresh empty DB: first /zh 200 in 23ms, tables created + seeded
+  12 articles / 12 products / 12 pages (en articles 3); second /zh
+  200, counts still 12/12/12 — no duplication.
+- Routes all 200: `/` 302, `/zh` `/en` `/es` `/vi`, article/product
+  lists + detail pages, `/admin/login`, `/sitemap.xml`, `/robots.txt`.
+  Admin login with placeholder credentials 302 (works), wrong
+  password 401, unauthenticated /admin/articles 302 to login.
+- Header admin button present on all 4 language homepages.
+- Local JSON dev server (node src/server.js): same routes all 200,
+  header shows `<a class="adminbtn" href="/admin">後台</a>`.
+- `npm run build` passes (dist/worker.js 198.1kb).
+
+Live timing note: local timings above are LOCAL (sqlite in-process,
+~ms). Live D1 round trips are slower, but the per-request D1
+statement count drops from ~50 + page queries to ~1 probe (first
+request per isolate) or 0 (warm isolate) + page queries, so live
+TTFB should drop from ~10s to well under 1s once the Workers
+service auto-deploys this push (GitHub-connected, deploys on push;
+allow a few minutes for the build + deploy, then re-check live
+timing with curl).
+
+(The paragraph that used to follow here — "apply 0002 to live D1" —
+is done: see "Migration 0002 — DONE on live" above. The Workers
+service does not run migrations on git push, but this v2.5 push needs
+no migration: it only changes app code, and the service auto-deploys
+it.)

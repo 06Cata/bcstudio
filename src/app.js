@@ -19,7 +19,27 @@ export function makeApp(env = {}, hooks = {}) {
   const authed = async (c) => getCookie(c, "studio_session") === (await tokenFor());
   let schemaReady = false;
   app.use("*", async (c, next) => {
-    if (!schemaReady) { await ensureSchema(env).catch(() => {}); await seedD1IfEmpty(env).catch(() => {}); schemaReady = true; }
+    if (!schemaReady) {
+      // v2.5 probe-first: on a healthy DB (migration 0002 applied, tables
+      // seeded) ONE cheap COUNT query proves setup is done, and the full
+      // ensureSchema + seed sequence (~50 sequential D1 statements: 7 DDL
+      // + 4 PRAGMA repair probes + 3 listAll + 36 per-row gets) is skipped.
+      // That sequence ran on EVERY request before (worker.js rebuilt the
+      // app per fetch, resetting this flag) — the ~10s TTFB on live.
+      // The full sequence still runs when the probe fails (tables missing)
+      // or the tables are empty (fresh DB), so a fresh D1 still gets
+      // created + seeded on first request. No D1 (local JSON dev) skips
+      // it entirely.
+      let healthy = false;
+      if (env?.DB) {
+        try {
+          const row = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM articles) AS a, (SELECT COUNT(*) FROM products) AS p, (SELECT COUNT(*) FROM pages) AS pg").first();
+          healthy = !!row && row.a > 0 && row.p > 0 && row.pg > 0;
+        } catch { healthy = false; }
+      } else healthy = true;
+      if (!healthy) { await ensureSchema(env).catch(() => {}); await seedD1IfEmpty(env).catch(() => {}); }
+      schemaReady = true;
+    }
     await next();
   });
   const settings = () => getSiteSettings(store);

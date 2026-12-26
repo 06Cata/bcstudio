@@ -11,6 +11,7 @@ export const dict = {
   navProducts: D("產品", "Products", "Productos", "Sản phẩm"),
   navPricing: D("合作方式", "Working With Us", "Trabajar con nosotros", "Hợp tác với chúng tôi"),
   navContact: D("聯絡", "Contact", "Contacto", "Liên hệ"),
+  admin: D("後台", "Admin", "Admin", "Quản trị"),
   heroKicker: D("工作室 · STUDIO", "STUDIO · WORKSHOP", "ESTUDIO · TALLER", "STUDIO"),
   heroLine1: D("從數位，", "From digital", "De lo digital", "Từ số hóa,"),
   heroLine2: D("到 AI 轉型。", "to AI transformation.", "a la transformación con IA.", "đến chuyển đổi AI."),

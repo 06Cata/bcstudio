@@ -77,7 +77,7 @@ export function layout(lang, settings, nav, { title, description, keywords, og, 
   const siteUrl = (typeof process !== "undefined" ? process.env.SITE_URL : "") || "";
   const a = site.analytics || {};
   return `<!doctype html><html lang="${HTML_LANG[lang] || "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${metaTags({ title, description, keywords, ogTitle: og?.title, ogDescription: og?.description, ogImage: og?.image, canonical, noindex, siteUrl })}${analyticsHead(a)}<style>${css}</style>${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ""}</head><body>${analyticsBody(a)}
-<header><div class="wrap"><a class="logo" href="/${lang}">${esc(site.name)}</a><nav>${navHtml(lang, nav)}</nav><span class="langswitch">${LANGS.map(l => `<a class="${l === lang ? "on" : ""}" href="${esc(langPath(l, path || `/${lang}`))}">${LANG_NAMES[l]}</a>`).join("")}</span></div></header>
+<header><div class="wrap"><a class="logo" href="/${lang}">${esc(site.name)}</a><nav>${navHtml(lang, nav)}</nav><span class="langswitch">${LANGS.map(l => `<a class="${l === lang ? "on" : ""}" href="${esc(langPath(l, path || `/${lang}`))}">${LANG_NAMES[l]}</a>`).join("")}</span><a class="adminbtn" href="/admin">${esc(t(lang, "admin"))}</a></div></header>
 <main>${body}</main>
 <footer id="contact"><div class="wrap"><h2 class="display">${t(lang, "touch")}</h2><p>${contactLine(site, lang)}</p><p class="small">${esc(site.name)} — ${esc(pick({ zh: site.descriptionZh, en: site.descriptionEn, es: site.descriptionEs, vi: site.descriptionVi }, lang))}</p><p class="small"><a href="/admin">Admin</a> · <a href="/sitemap.xml">Sitemap</a></p></div></footer>${conversion ? adsConversionScript(a) : ""}</body></html>`;
 }
