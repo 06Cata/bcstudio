@@ -209,3 +209,42 @@ on the live site. It needs `npx wrangler d1 migrations apply studio-db
 --remote` or the D1 console — Cloudflare access Muse does not have from
 here. Until then the live site shows the full zh catalogue + all pages,
 and en/es/vi article/product detail pages 404. Nothing else is blocked.
+
+---
+
+# v2.2 — Live products repair (2026-12-26)
+
+## What the live check found after v2.1
+
+v2.1 fixed articles + pages live (zh articles 200, sitemap gained the 3 zh
+article URLs), but the zh products list stayed empty and every product
+detail 404 — including zh. The live products table differs from the live
+articles table in some way the v2.1 probe alone cannot fix: either it lacks
+`status` (rows exist but are invisible to the published filter) or it has
+an extra hand-typed NOT NULL column with no default (INSERTs fail). The
+products list page itself confirmed zero product links.
+
+## Fix (src/store.js only)
+
+- `ensureSchema()` now REPAIRS a hand-built table: any expected column
+  that is missing is added with `ALTER TABLE … ADD COLUMN` (D1 supports
+  it), and the repair is logged (`[schema] added missing column …`).
+- Rows seeded while `status` was missing got the `'draft'` default, so the
+  seed re-publishes seed rows when — and only when — the status column was
+  just repaired. It never overwrites an admin's deliberate draft on a
+  healthy database.
+- `save()` now also fills unknown NOT NULL columns that have no default
+  with an empty value (`""` / `0`) on INSERT, so an extra hand-typed
+  required column cannot block the write either.
+
+## Verification (D1 path, local harness /tmp/d1-test/harness.mjs)
+
+New scenario `old-products-broken` (products table: no `status` + extra
+`price TEXT NOT NULL` with no default; articles on the old schema):
+`[schema] added missing column products.status`, zh product page 200,
+sitemap product URLs 3, pages 12. Regressions re-run: `old-missing-cols`
+(repair added the 6 missing columns, zh products 200), `fresh` (12/12/12,
+all 200, no warnings), `old-full-cols` (unchanged: zh only, 18 expected
+UNIQUE skips). Admin test re-run on the old schema: create/update/delete
+zh article all fine; en same-slug still 500 (expected until 0002). Local
+JSON-path regression re-run: all routes 200 in all 4 languages.

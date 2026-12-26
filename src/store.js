@@ -24,6 +24,21 @@
 //      bad row (e.g. an es/vi row blocked by the old UNIQUE(slug)) never
 //      aborts the rest of the seed. Full multi-language rows still need
 //      migration 0002 applied to the live D1.
+//
+// v2.2 (same day): v2.1 fixed articles + pages live, but the zh products
+// list stayed empty and every product detail 404 — the live products table
+// differs from articles in some way the probe alone cannot fix (e.g. it
+// lacks `status`, so rows are invisible to the published filter, or it has
+// an extra NOT NULL column with no default, so INSERTs fail). Two more
+// guards:
+//  (c) ensureSchema() now REPAIRS a hand-built table: any expected column
+//      that is missing gets added with ALTER TABLE ADD COLUMN (D1 supports
+//      it). Rows that were seeded while `status` was missing got the
+//      'draft' default, so the seed re-publishes seed rows when (and only
+//      when) the status column was just repaired.
+//  (d) save() fills unknown NOT NULL columns that have no default with an
+//      empty value on INSERT, so an extra hand-typed required column cannot
+//      block the write either.
 import { seedArticles, seedProducts } from "./seed.js";
 import { seedPages, defaultNav } from "./content.js";
 import { siteConfig as cfg } from "../config/site.js";
@@ -63,18 +78,19 @@ export function createStore(env, hooks = {}) {
     return out;
   };
   // Real columns of a D1 table (PRAGMA table_info is supported by D1).
-  // Returns null when the probe fails or the table has no columns, in which
-  // case callers fall back to the full field list and let SQLite report.
+  // Returns a Map name -> { type, notnull, dflt, pk }, or null when the
+  // probe fails or the table has no columns, in which case callers fall
+  // back to the full field list and let SQLite report.
   const colCache = {};
-  async function tableColumns(name) {
+  async function tableInfo(name) {
     if (!d1) return null;
     if (colCache[name]) return colCache[name];
     try {
       const { results } = await d1.prepare(`PRAGMA table_info(${name})`).all();
       if (!results || results.length === 0) return null;
-      const cols = new Set(results.map((r) => r.name));
-      colCache[name] = cols;
-      return cols;
+      const info = new Map(results.map((r) => [r.name, { type: r.type || "", notnull: !!r.notnull, dflt: r.dflt_value ?? null, pk: !!r.pk }]));
+      colCache[name] = info;
+      return info;
     } catch { return null; }
   }
   async function list(kind, lang, onlyPublished = true) {
@@ -99,7 +115,7 @@ export function createStore(env, hooks = {}) {
       // Write only columns the live table actually has. The v1 live D1 was
       // built by hand and may lack columns; a blind full-field INSERT would
       // throw "no such column" and abort the whole seed.
-      const cols = await tableColumns(table(kind));
+      const cols = await tableInfo(table(kind));
       const wf = cols ? f.filter((x) => cols.has(x)) : f;
       if (wf.length === 0) throw new Error(`no writable columns in ${table(kind)}`);
       const hasUpdated = !cols || cols.has("updated_at");
@@ -110,7 +126,17 @@ export function createStore(env, hooks = {}) {
       // plain INSERT of a second language would fail. Update if it exists.
       const existing = await d1.prepare(`SELECT id FROM ${table(kind)} WHERE slug = ? AND lang = ?`).bind(data.slug, data.lang).first();
       if (existing) { await d1.prepare(`UPDATE ${table(kind)} SET ${setSql} WHERE id = ?`).bind(...wf.map(val), Number(existing.id)).run(); return Number(existing.id); }
-      const r = await d1.prepare(`INSERT INTO ${table(kind)} (${wf.join(", ")}) VALUES (${wf.map(() => "?").join(", ")})`).bind(...wf.map(val)).run(); return r.meta.last_row_id;
+      // Unknown columns that REQUIRE a value (NOT NULL, no default) must be
+      // filled, or the INSERT fails — a hand-built live table may carry an
+      // extra hand-typed required column (e.g. `price TEXT NOT NULL`).
+      const extra = [];
+      if (cols) for (const [name, c] of cols) {
+        if (c.pk || wf.includes(name)) continue;
+        if (c.notnull && (c.dflt === null || c.dflt === undefined)) extra.push([name, /int/i.test(c.type || "") ? 0 : ""]);
+      }
+      const icols = [...wf, ...extra.map((e) => e[0])];
+      const ivals = [...wf.map(val), ...extra.map((e) => e[1])];
+      const r = await d1.prepare(`INSERT INTO ${table(kind)} (${icols.join(", ")}) VALUES (${icols.map(() => "?").join(", ")})`).bind(...ivals).run(); return r.meta.last_row_id;
     }
     const db = await load();
     if (data.id) { const i = db[kind].findIndex(r => r.id === Number(data.id)); if (i >= 0) db[kind][i] = { ...db[kind][i], ...data, id: Number(data.id), noindex: !!data.noindex }; }
@@ -165,6 +191,37 @@ export function createStore(env, hooks = {}) {
 // wrong columns; save() tolerates that by probing real columns instead.
 const ARTICLES_DDL = `CREATE TABLE IF NOT EXISTS articles (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', og_title TEXT NOT NULL DEFAULT '', og_description TEXT NOT NULL DEFAULT '', og_image TEXT NOT NULL DEFAULT '', canonical_url TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang))`;
 const PRODUCTS_DDL = `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', price_label TEXT NOT NULL DEFAULT '', contact_label TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', og_title TEXT NOT NULL DEFAULT '', og_description TEXT NOT NULL DEFAULT '', og_image TEXT NOT NULL DEFAULT '', canonical_url TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang))`;
+// Columns a hand-built live table is expected to have (name + definition).
+// slug/title are skipped: SQLite cannot ADD a NOT NULL column without a
+// default, and a table missing those is beyond repair anyway.
+const REPAIR_COLS = {
+  articles: ["lang TEXT NOT NULL DEFAULT 'zh'", "content TEXT NOT NULL DEFAULT ''", "excerpt TEXT NOT NULL DEFAULT ''", "status TEXT NOT NULL DEFAULT 'draft'", "meta_title TEXT NOT NULL DEFAULT ''", "meta_description TEXT NOT NULL DEFAULT ''", "keywords_short TEXT NOT NULL DEFAULT ''", "keywords_long TEXT NOT NULL DEFAULT ''", "og_title TEXT NOT NULL DEFAULT ''", "og_description TEXT NOT NULL DEFAULT ''", "og_image TEXT NOT NULL DEFAULT ''", "canonical_url TEXT NOT NULL DEFAULT ''", "noindex INTEGER NOT NULL DEFAULT 0", "cover_image TEXT NOT NULL DEFAULT ''", "cover_alt TEXT NOT NULL DEFAULT ''", "created_at TEXT NOT NULL DEFAULT (datetime('now'))", "updated_at TEXT NOT NULL DEFAULT (datetime('now'))"],
+  products: ["lang TEXT NOT NULL DEFAULT 'zh'", "content TEXT NOT NULL DEFAULT ''", "excerpt TEXT NOT NULL DEFAULT ''", "price_label TEXT NOT NULL DEFAULT ''", "contact_label TEXT NOT NULL DEFAULT ''", "status TEXT NOT NULL DEFAULT 'draft'", "meta_title TEXT NOT NULL DEFAULT ''", "meta_description TEXT NOT NULL DEFAULT ''", "keywords_short TEXT NOT NULL DEFAULT ''", "keywords_long TEXT NOT NULL DEFAULT ''", "og_title TEXT NOT NULL DEFAULT ''", "og_description TEXT NOT NULL DEFAULT ''", "og_image TEXT NOT NULL DEFAULT ''", "canonical_url TEXT NOT NULL DEFAULT ''", "noindex INTEGER NOT NULL DEFAULT 0", "cover_image TEXT NOT NULL DEFAULT ''", "cover_alt TEXT NOT NULL DEFAULT ''", "created_at TEXT NOT NULL DEFAULT (datetime('now'))", "updated_at TEXT NOT NULL DEFAULT (datetime('now'))"],
+  pages: ["lang TEXT NOT NULL DEFAULT 'zh'", "content TEXT NOT NULL DEFAULT ''", "excerpt TEXT NOT NULL DEFAULT ''", "status TEXT NOT NULL DEFAULT 'draft'", "parent_slug TEXT NOT NULL DEFAULT ''", "sort_order INTEGER NOT NULL DEFAULT 0", "meta_title TEXT NOT NULL DEFAULT ''", "meta_description TEXT NOT NULL DEFAULT ''", "keywords_short TEXT NOT NULL DEFAULT ''", "keywords_long TEXT NOT NULL DEFAULT ''", "noindex INTEGER NOT NULL DEFAULT 0", "cover_image TEXT NOT NULL DEFAULT ''", "cover_alt TEXT NOT NULL DEFAULT ''", "created_at TEXT NOT NULL DEFAULT (datetime('now'))", "updated_at TEXT NOT NULL DEFAULT (datetime('now'))"],
+  inquiries: ["name TEXT NOT NULL DEFAULT ''", "company TEXT NOT NULL DEFAULT ''", "email TEXT NOT NULL DEFAULT ''", "phone TEXT NOT NULL DEFAULT ''", "line TEXT NOT NULL DEFAULT ''", "services TEXT NOT NULL DEFAULT ''", "budget TEXT NOT NULL DEFAULT ''", "timeline TEXT NOT NULL DEFAULT ''", "message TEXT NOT NULL DEFAULT ''", "attachment_name TEXT NOT NULL DEFAULT ''", "status TEXT NOT NULL DEFAULT 'new'", "created_at TEXT NOT NULL DEFAULT (datetime('now'))"],
+};
+// Columns added by the repair in this process, per table. seedD1IfEmpty
+// reads it to know a `status` column was just added (see below).
+const repairedColumns = {};
+async function repairTable(db, table, defs) {
+  const added = [];
+  let existing = new Set();
+  try {
+    const { results } = await db.prepare(`PRAGMA table_info(${table})`).all();
+    existing = new Set((results || []).map((r) => r.name));
+  } catch { return added; }
+  for (const def of defs) {
+    const name = def.split(" ")[0];
+    if (existing.has(name)) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${def}`).run();
+      added.push(name);
+      console.warn(`[schema] added missing column ${table}.${name}`);
+    } catch { /* un-addable (e.g. no default) — leave it */ }
+  }
+  if (added.length) repairedColumns[table] = added;
+  return added;
+}
 export async function ensureSchema(env) {
   if (!env?.DB) return;
   await env.DB.prepare(ARTICLES_DDL).run().catch(() => {});
@@ -174,6 +231,13 @@ export async function ensureSchema(env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS pages (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'zh', title TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', excerpt TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', parent_slug TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, meta_title TEXT NOT NULL DEFAULT '', meta_description TEXT NOT NULL DEFAULT '', keywords_short TEXT NOT NULL DEFAULT '', keywords_long TEXT NOT NULL DEFAULT '', noindex INTEGER NOT NULL DEFAULT 0, cover_image TEXT NOT NULL DEFAULT '', cover_alt TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(slug, lang))`).run().catch(() => {});
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')`).run().catch(() => {});
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS inquiries (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', company TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', services TEXT NOT NULL DEFAULT '', budget TEXT NOT NULL DEFAULT '', timeline TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', attachment_name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT (datetime('now')))`).run().catch(() => {});
+  // Repair hand-built tables: add any expected column that is missing.
+  // (CREATE TABLE IF NOT EXISTS above cannot fix a table that already
+  // exists with the wrong columns.)
+  await repairTable(env.DB, "articles", REPAIR_COLS.articles);
+  await repairTable(env.DB, "products", REPAIR_COLS.products);
+  await repairTable(env.DB, "pages", REPAIR_COLS.pages);
+  await repairTable(env.DB, "inquiries", REPAIR_COLS.inquiries);
 }
 export async function seedD1IfEmpty(env) {
   if (!env?.DB) return;
@@ -186,9 +250,16 @@ export async function seedD1IfEmpty(env) {
   // the Worker console instead of failing silently.
   async function seedKind(kind, rows) {
     const existing = await s.listAll(kind);
+    // The `status` column was just repaired on this table: rows seeded while
+    // it was missing got the 'draft' default. Re-publish seed rows that
+    // should be published. This runs ONLY when the column was just added —
+    // it never overwrites an admin's deliberate draft on a healthy DB.
+    const statusFixed = (repairedColumns[kind] || []).includes("status");
     for (const r of rows) {
       try {
-        if (existing.length === 0 || !(await s.get(kind, r.slug, r.lang))) await s.save(kind, r);
+        const cur = existing.length === 0 ? null : await s.get(kind, r.slug, r.lang);
+        if (!cur) await s.save(kind, r);
+        else if (statusFixed && r.status === "published" && (!cur.status || cur.status === "draft")) await s.save(kind, r);
       } catch (e) {
         console.warn(`[seed] skipped ${kind} ${r.slug}/${r.lang}: ${e && e.message ? e.message : e}`);
       }
