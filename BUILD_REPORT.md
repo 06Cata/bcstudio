@@ -248,3 +248,114 @@ all 200, no warnings), `old-full-cols` (unchanged: zh only, 18 expected
 UNIQUE skips). Admin test re-run on the old schema: create/update/delete
 zh article all fine; en same-slug still 500 (expected until 0002). Local
 JSON-path regression re-run: all routes 200 in all 4 languages.
+
+
+---
+
+# v2.3 — Migration 0002 corrected for the live D1 (2026-12-26)
+
+## What happened when 0002 was first tried on live
+
+The browser task that tried to apply `migrations/0002_v2.sql` in the D1
+console (2026-12-26 20:54–20:56) reported failure:
+"no such column: published at offset 56: SQLITE_ERROR", on
+`CREATE INDEX IF NOT EXISTS idx_pages_published ON pages(published)`.
+Two things to record plainly:
+
+- That statement is NOT in `0002_v2.sql` — not in the local file and not
+  in the remote file at head `7b31c0c4` (both checked 2026-12-26). The
+  failing statement must have come from outside the file, so the retry
+  must run the corrected file below verbatim and add no extra statements.
+- Nothing was changed by the failed run: no 0002 indexes were created,
+  articles/products were not rebuilt, no tables or data were deleted.
+  Safe to retry after this fix.
+
+The D1 console check did verify the real live schema, and it is what the
+first version of 0002 got wrong:
+
+- Live `articles` has 25 columns, in this order: id, slug, lang, title,
+  excerpt, `body`, `hero_image_url`, `hero_image_alt`, `published_at`,
+  `sort_order`, created_at, updated_at, `status`, content, meta_title,
+  meta_description, keywords_short, keywords_long, og_title,
+  og_description, og_image, canonical_url, noindex, cover_image,
+  cover_alt. `slug TEXT NOT NULL UNIQUE` (single-column unique),
+  `status TEXT DEFAULT 'published'`.
+- Live `pages` has `status` and `content`, and NO `published`/`body`
+  columns. Live `settings` is just key/value.
+- The v1 `0001_init.sql` (initial commit `f63a3384`, fetched from GitHub
+  to check) has none of the extra columns and `status DEFAULT 'draft'` —
+  so the live tables were hand-built in the console during the v1 deploy,
+  not created by the migration file. That is why the first 0002, written
+  against the repo schema, did not fit: its rebuild would have silently
+  dropped `body` / `hero_image_url` / `hero_image_alt` / `published_at` /
+  `sort_order` from live articles.
+
+## Fix (migrations/0002_v2.sql revised in place, + this note)
+
+Revised in place rather than adding 0003: 0002 was never successfully
+applied anywhere live, and the file is applied by pasting it into the D1
+console / `wrangler d1 migrations apply`, which runs migrations in order —
+a broken 0002 in front of a 0003 would still fail first. One file, one
+URL for the retry.
+
+- Uses `status`, never a `published` column. No reference to
+  `idx_pages_published` anywhere.
+- Rebuilds articles/products with `UNIQUE(slug, lang)` (rename-swap, not
+  DROP-first: old table is renamed to `*_old`, new table renamed in,
+  old dropped last — data is always in at least one table).
+- The copy lists only repo columns, so the rebuild itself works on the
+  live DB and on a fresh 0001 DB alike. `COALESCE` guards every copied
+  column against NULLs.
+- Live-only columns are preserved in a separate section: they are added
+  to the rebuilt table (`ALTER TABLE … ADD COLUMN`, which always works
+  there because the rebuilt table does not have them yet) and values are
+  copied back from the `*_old` table. `articles.status` keeps the live
+  default `'published'`; products keeps the repo default `'draft'`
+  (live products default was not verified; the app always sets status
+  explicitly).
+- Products is assumed to carry the same five live-only columns as
+  articles (both tables were hand-built together in the v1 console
+  session). If one is absent, its UPDATE is a harmless no-op (SQLite
+  resolves the missing old-table column to the just-added column on the
+  new table) and the rebuild is unaffected — verified in the harness.
+- `pages` / `settings` / `inquiries` are created only if missing;
+  existing tables are never dropped or recreated. The app's
+  `ensureSchema()` already repairs missing columns on those at runtime.
+- The whole file is safe to re-run after a full success (verified).
+- Proven in the harness that the single-column slug UNIQUE cannot be
+  removed any other way: `DROP INDEX` on its auto-index fails in SQLite
+  with "index associated with UNIQUE or PRIMARY KEY constraint cannot
+  be dropped", so the rebuild is required.
+
+## Verification (local, 2026-12-26, node:sqlite harness /tmp/mig-test/test.mjs)
+
+- Live-like DB (articles built with the exact 25 verified live columns
+  in order, `slug UNIQUE`, `status DEFAULT 'published'`, uq + idx
+  indexes; products with the same 5 extra columns; pages/settings/
+  inquiries with live-like shapes; zh seed rows incl. values in the
+  extra columns): all 41 statements ran clean. zh articles/products
+  intact including `body` / `hero_image_url` / `hero_image_alt` /
+  `published_at` / `sort_order` values; counts unchanged; pages,
+  settings and inquiries untouched; no `*_old` tables left; no
+  single-column slug unique index remains; `uq_articles_slug_lang`
+  exists. en/es/vi rows for the same slugs then insert fine (articles
+  2 → 8, products 2 → 5); a duplicate (slug, lang) is still rejected.
+  Re-running the whole file: clean, data intact, extras survive.
+- Fresh DB built from the current repo `0001_init.sql`: the whole file
+  runs clean with zero failing statements (the live-only section is a
+  no-op there, as designed); en insert for an existing zh slug works;
+  zh rows intact.
+- `npm run build` passes (dist/worker.js 197.2kb). Local dev server
+  smoke test: `/` 302, `/zh` `/en` `/es` `/vi`, article and product
+  pages, `/admin/login`, `/sitemap.xml`, `/robots.txt` all 200.
+- Total: 20 checks passed, 0 failed.
+
+## Still needs a manual step (NOT done by this push)
+
+Apply the corrected `migrations/0002_v2.sql` to the live D1 — raw file:
+https://raw.githubusercontent.com/06Cata/bcstudio/main/migrations/0002_v2.sql
+— via the D1 console (paste the file verbatim, add nothing) or
+`npx wrangler d1 migrations apply studio-db --remote`. Until then the
+live site shows the full zh catalogue + all pages, and en/es/vi
+article/product detail pages 404. The Workers service does not run
+migrations on git push, so pushing this file alone changes nothing live.
