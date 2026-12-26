@@ -603,5 +603,21 @@ Gmail.
   `/zh` is MISS and re-creates both tables, second `/zh` is HIT in
   0.035s; the full save/delete end-to-end test passes again with no
   regression.
-- Live TTFB after the fix deploy: (to be measured after the push —
-  see commit note below).
+- Live TTFB after the fix deploy (measured 2026-12-27 ~00:50 CST,
+  3 runs each, after a ~3-minute deploy wait): /zh MISS 2.50s → HIT
+  1.56s → HIT 1.40s; /en MISS 2.55s → HIT 1.36s → HIT 1.75s; /es
+  MISS 2.03s → HIT 1.88s → HIT 2.22s; /vi MISS 2.27s → HIT 1.87s →
+  HIT 1.81s; article `/en/articles/from-digital-to-ai` MISS 0.97s →
+  HIT 0.97s → HIT 1.41s. **Every repeat request is a cache HIT** —
+  the cache engages live. Honest reading: HITs still take ~1.4–1.9s
+  from this measuring VM, about the same as the pre-ISR median
+  (~1.6s) — the render + D1 reads are gone, but the remaining cost
+  is the Worker cold-isolate startup + TLS/network on a
+  near-zero-traffic site, which caching cannot remove. What caching
+  does buy: the server does almost no work per repeat visit (one D1
+  row read instead of a full render), first-visit cost is paid once
+  per deploy (new buildId empties the effective cache), and real
+  visitors on warm isolates / closer edges will see the fast path
+  more often. Getting consistently under ~1s from cold would need
+  keeping isolates warm, which is a different lever and was not done
+  here.
