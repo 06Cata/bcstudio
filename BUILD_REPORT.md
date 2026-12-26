@@ -202,6 +202,25 @@ Default admin login (placeholder, change before real use):
    translation (the path that could not be tested locally), trailing-slash
    redirect, sitemap.
 
+## Admin database viewer (added 2026-12-26, after the Next.js deploy)
+
+- New admin page **`/admin/database`**, linked in the admin nav as 「資料庫」.
+  Kuo approved it ("好", 2026-12-26 22:23 CST): she wants to open the
+  database inside the admin and see the articles clients write via CRUD.
+- Read-only viewer over the app's own DDL tables (articles, products,
+  pages, settings, inquiries): per-table row count plus a table of rows
+  (id, slug, lang, title, status, updated_at for articles/products/pages;
+  key + truncated value preview for settings; id, name, email, services,
+  status, created_at for inquiries). Language filter (all/zh/en/es/vi) and
+  text search across slug/title for articles/products/pages. Capped at 100
+  rows per table. No edit, no delete, no SQL input box — raw SQL is never
+  accepted from the browser. Behind the same admin auth (unauthenticated
+  redirects to /admin/login).
+- No schema change: reads through the existing `listAll` / `listInquiries` /
+  `getAllSettings` helpers in `lib/db.ts`. The repo's
+  `migrations/0001_init.sql` + `0002_v2.sql` remain incompatible with the
+  app's DDL and must not be re-run against the live D1.
+
 ## Still placeholder (Kuo to replace)
 
 - All cover/hero images are Unsplash placeholders, labelled 示意圖 —

@@ -8,6 +8,7 @@ const NAV = [
   { href: "/admin/pages", label: "頁面" },
   { href: "/admin/menu", label: "選單" },
   { href: "/admin/inquiries", label: "詢問單" },
+  { href: "/admin/database", label: "資料庫" },
   { href: "/admin/settings", label: "設定" },
 ];
 
