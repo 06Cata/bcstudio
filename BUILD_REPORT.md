@@ -150,3 +150,62 @@ decided by Kuo on 2026-12-26; nothing was re-asked.
   apply, settings export and menu rename round-trip all verified.
   Final local DB: 12 articles, 12 products, 12 pages (3 × 4 languages),
   0 inquiries (test data removed).
+
+---
+
+# v2.1 — Live-D1 seed fix (2026-12-26)
+
+## What the live check found
+
+After the v2 push (commit `ae80fe0e`), the live site served the new front
+(`BC Studio`, prices, `/es` + `/vi` 200) but **every article / product /
+page detail route was 404** and the live sitemap listed only the 12 static
+URLs — the live D1 had **zero seed rows**. Root cause: the live D1 tables
+were built by hand in the D1 console during the v1 deploy and do not
+provably match `migrations/0001_init.sql` (the v1 report even claimed they
+lacked `status`, which the file has). The first failing seed INSERT aborted
+the whole seed and the error was swallowed by `app.js` (`.catch(() => {})`).
+
+## Fix (src/store.js only)
+
+- `save()` (D1 path) probes real columns with `PRAGMA table_info`
+  (supported by D1) and only writes columns that exist, so a hand-built
+  table missing columns no longer kills the write. `updated_at` is only
+  touched when the column exists.
+- `seedD1IfEmpty()` tries each row on its own and logs skips to the Worker
+  console (`[seed] skipped …`) instead of aborting: one bad row never
+  blocks the rest of the seed again.
+- `ensureSchema()` now also creates `articles` / `products` (full v2
+  schema, `UNIQUE(slug, lang)`) when the table is missing entirely.
+- `row()` fills missing fields with `""` so templates never print
+  "undefined" for a column the live table lacks.
+
+## Verification (D1 path, local harness /tmp/d1-test/harness.mjs)
+
+Real Hono app + `node:sqlite` behind a minimal D1-binding stub, three
+scenarios:
+- **fresh DB (no tables)**: 12 articles / 12 products / 12 pages, every
+  route 200, 0 skips — full 4-language site.
+- **old schema, all columns (UNIQUE(slug) only)**: 3 zh articles, 3 zh
+  products, 12 pages; zh detail pages 200; en/es/vi article/product rows
+  skipped (18× `UNIQUE constraint failed: articles.slug` / products) —
+  expected until migration 0002 is applied to the live D1.
+- **old schema, missing columns (no cover_alt / canonical_url / og_image)**:
+  same result as above — the column probe works; sitemap gains 3 article
+  + 3 product + 12 page URLs.
+- Admin on old schema (`admin-test.mjs`): login 302, create zh article
+  302 → view 200, update 302 → updated text visible, delete 302 → 404;
+  creating an en article with an existing zh slug fails 500 (UNIQUE) —
+  impossible on the old schema, works after 0002.
+- Local JSON-path regression re-run after the fix: all routes 200
+  (zh/en/es/vi, articles/products/pages in all 4 languages), unauth admin
+  302, BC Studio ×3.
+
+## Still needs a manual step (NOT done by this push)
+
+Applying migration `0002_v2.sql` to the live D1 (rebuilds articles/products
+with `UNIQUE(slug, lang)`) is what unlocks en/es/vi article + product rows
+on the live site. It needs `npx wrangler d1 migrations apply studio-db
+--remote` or the D1 console — Cloudflare access Muse does not have from
+here. Until then the live site shows the full zh catalogue + all pages,
+and en/es/vi article/product detail pages 404. Nothing else is blocked.
