@@ -478,5 +478,26 @@ Gmail.
   `getAllSettings` once + `get` once (was 2 identical row reads).
   Local prod after round 2: warm homepages 16–23ms all languages;
   detail/list routes 10–20ms; admin login 200, database/users 307
-  when logged out. Live re-measurement after the round-2 deploy:
-  (filled in after the push below).
+  when logged out.
+- Live re-measurement after the round-2 deploy (2026-12-26 ~23:40 CST,
+  commit `e39d408c`, measured twice — 200s after the push and again
+  several minutes later): run1 /zh 1.68s, /en 1.38s, /es 1.90s,
+  /vi 1.65s; run2 /zh 1.64s, /en 1.49s, /es 0.72s, /vi 1.65s; run3
+  /zh 1.54s, /en 1.62s, /es 1.56s, /vi 2.17s; re-measure minutes later:
+  /zh 1.62/1.46s, /en 1.48/2.02s, /es 1.52/0.62s, /vi 1.79/1.73s.
+  Spot: article 1.87s, product 1.85s, `/admin/login` 0.57s,
+  `/zh/articles/` 308 in 0.43s (0.74s on re-check). Median still
+  ~1.5–1.6s — round 2 did NOT move live TTFB.
+- Honest conclusion: the D1-read count is no longer the bottleneck.
+  The remaining ~1.5s is per-request fixed cost: the Worker/Next.js
+  isolate cold start on a near-zero-traffic site (almost every request
+  gets a fresh isolate) plus TLS/network from the measuring VM. Proof:
+  occasional warm-isolate requests land at 0.62–0.72s, and the
+  middleware-only 308 (no D1, no rendering) still takes 0.43–0.79s.
+  Further code-level D1 trimming will not help; getting consistently
+  under ~1s would need a different lever (e.g. static/ISR rendering
+  served from cache, or keeping isolates warm), which is a bigger
+  change and was not done here. What DID improve: worst case 6.6s →
+  ~2.2s, median ~5s → ~1.6s, and language switching is now
+  client-side with an instant loading shell, so it feels faster than
+  the TTFB number alone suggests.
