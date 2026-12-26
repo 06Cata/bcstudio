@@ -324,3 +324,44 @@ Gmail.
      as a fallback (recommended) or be removed later by decision.
 - Pushed to GitHub (commit SHA in the deployment record in
   `WORKFLOW.md` / `GOAL.md`).
+
+## Privacy policy page (2026-12-26, for Google OAuth publishing)
+
+- **Why**: the Google OAuth consent screen is in Testing; publishing it to
+  Production needs an app homepage URL (the site root) and a privacy policy
+  URL. This change provides the privacy page.
+- **What**: new standalone page, slug `privacy`, in all 4 languages
+  (`/zh/pages/privacy`, `/en/pages/privacy`, `/es/pages/privacy`,
+  `/vi/pages/privacy`), seeded in `lib/data/content.ts` next to about/team/faq.
+  Short, honest, plain language: what is collected (admin Google login —
+  email + name only, allowlist-checked; inquiry form data — reply only;
+  GA4/Ads/GTM only when the admin fills the IDs, currently empty/not
+  loaded), what is NOT done (no selling/sharing, no marketing to third
+  parties), storage + deletion (data lives in the site's own DB; contact
+  email marked 待補 — the site has no real contact email yet, update the
+  page when Kuo supplies one), and that the site is both the studio's site
+  and a sellable template demo. No invented address, phone or email.
+- **Footer**: privacy link added to the footer on every language, next to
+  Admin / Sitemap (隱私權政策 / Privacy Policy / Política de privacidad /
+  Chính sách bảo mật). Sitemap auto-includes the page (it lists published
+  pages from the DB).
+- **Live-DB catch-up (`lib/db.ts`)**: the full seed only runs on a
+  fresh/empty DB, so a new seed page would never reach the live D1
+  (already seeded). Added `ensureSeedPages()` — `INSERT OR IGNORE` for any
+  missing seed page by (slug, lang), run once per isolate inside
+  `ensureSetup()` alongside `ensureAdminUsers()`; it never overwrites rows
+  an admin has edited. Same rule applied to the local JSON dev store in
+  `loadJson()`. No migration files touched (0001/0002 stay incompatible
+  with `lib/db.ts` — never re-run them).
+- **Local verification**: `npm run build` passes; prod server
+  `/zh|en|es|vi/pages/privacy` all 200 with the policy content in the right
+  language; footer link present on `/zh`; `/`, `/zh`, `/en`,
+  `/admin/login`, `/zh/pages/about` still 200; sitemap lists 4 privacy
+  URLs; local `data/db.json` now has 16 pages (privacy × 4 added by the
+  upsert, nothing else changed).
+- **Still to do (Kuo + publish)**: after the auto-deploy, open
+  console.cloud.google.com → BC Studio project → OAuth consent screen →
+  fill App homepage URL `https://studio-website.catalinakuowork.workers.dev`
+  and Privacy policy URL
+  `https://studio-website.catalinakuowork.workers.dev/zh/pages/privacy` →
+  Publish app. Then any allowlisted Gmail can log in (not just test users).

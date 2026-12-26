@@ -65,7 +65,7 @@ export default async function LangLayout({
           <p className="small">
             {site.name} — {l === "zh" ? site.descriptionZh : l === "en" ? site.descriptionEn : l === "es" ? site.descriptionEs : site.descriptionVi}
           </p>
-          <p className="small"><a href="/admin">Admin</a> · <a href="/sitemap.xml">Sitemap</a></p>
+          <p className="small"><a href="/admin">Admin</a> · <a href={`/${l}/pages/privacy`}>{l === "zh" ? "隱私權政策" : l === "en" ? "Privacy Policy" : l === "es" ? "Política de privacidad" : "Chính sách bảo mật"}</a> · <a href="/sitemap.xml">Sitemap</a></p>
         </div>
       </footer>
     </>

@@ -172,6 +172,23 @@ async function ensureAdminUsers(d1: D1): Promise<void> {
   }
 }
 
+// Seed pages added after the live DB was first seeded (e.g. the privacy
+// page) would otherwise never appear: the full seed only runs on a
+// fresh/empty DB. Insert any seed page that is missing (by slug+lang)
+// without touching rows an admin has edited. Runs once per isolate.
+async function ensureSeedPages(d1: D1): Promise<void> {
+  const f = fieldsFor("pages");
+  const withCover = (r: any) => ({ ...r, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
+  for (const r of seedPages) {
+    const row = withCover(r);
+    const val = (x: string) => (x === "noindex" ? (row[x] ? 1 : 0) : row[x] ?? "");
+    await d1
+      .prepare(`INSERT OR IGNORE INTO pages (${f.join(", ")}) VALUES (${f.map(() => "?").join(", ")})`)
+      .bind(...f.map(val))
+      .run();
+  }
+}
+
 async function ensureSetup(d1: D1): Promise<void> {
   if (setupState === "done") return;
   if (setupPromise) return setupPromise;
@@ -180,6 +197,7 @@ async function ensureSetup(d1: D1): Promise<void> {
       const row = await d1.prepare("SELECT COUNT(*) AS c FROM articles").first();
       if (row && Number(row.c) > 0) {
         await ensureAdminUsers(d1);
+        await ensureSeedPages(d1);
         setupState = "done";
         return;
       }
@@ -217,6 +235,17 @@ async function loadJson(): Promise<any> {
       mem.admin_users = [{ id: 1, ...OWNER_SEED, created_at: new Date().toISOString() }];
       await persistJson();
     }
+    // Seed pages added later (e.g. privacy) are appended when missing,
+    // same rule as D1 — never overwrites rows an admin has edited.
+    let addedPage = false;
+    for (const r of seedPages) {
+      if (!mem.pages.some((p: any) => p.slug === r.slug && p.lang === r.lang)) {
+        const id = Math.max(0, ...mem.pages.map((p: any) => p.id || 0)) + 1;
+        mem.pages.push({ id, ...r, noindex: 0, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
+        addedPage = true;
+      }
+    }
+    if (addedPage) await persistJson();
   } catch {
     const withCover = (r: any, i: number) => ({ id: i + 1, ...r, noindex: 0, cover_image: r.cover_image || coverFor(r.slug) || "", cover_alt: r.cover_alt || "" });
     mem = {
