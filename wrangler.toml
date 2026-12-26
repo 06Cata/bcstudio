@@ -1,0 +1,20 @@
+# Cloudflare Workers + D1. See README.md for the exact deploy steps.
+name = "studio-website"
+main = "dist/worker.js"
+compatibility_date = "2026-12-01"
+
+# Create the database first (once):
+#   npx wrangler d1 create studio-db
+# Then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "studio-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+SITE_URL = "https://studio-website.example.workers.dev"
+
+# Secrets (set in the Cloudflare dashboard or via CLI, never in this file):
+#   npx wrangler secret put ADMIN_USER
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put SESSION_SECRET
