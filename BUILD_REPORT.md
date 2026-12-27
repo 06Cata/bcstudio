@@ -929,3 +929,50 @@ regression. Confirmed live: `grid3x2` present and 6 `services-<category>`
 anchors on all 4 homepages, 0 old group anchors, all 6 category names in
 zh and en, 6 相關作品 labels, 1 案例待補 note, `id="advantages"` present;
 /zh/services 200.
+
+## Services page: OUR SERVICE + 合作方式 merged (2026-12-27, Kuo 16:39 CST — with two phone screenshots of /zh/services)
+
+Kuo asked to merge the services page's OUR SERVICE section and the
+合作方式 section below it into one, using the 合作方式 layout (bordered
+boxes with the big starting price and bullet list). Target confirmed as
+the SERVICES page, not the homepage — the homepage's merged 服務與作品
+section is untouched.
+
+Change (3 files: `app/[lang]/services/page.tsx`, `app/globals.css`,
+`lib/data/i18n.ts`): the 4 group sections and the separate `#pricing`
+section are gone. One section (`id="services"`, `rule-dash`) now holds a
+`grid2` of 4 bordered boxes, one per group, in the pricing-tier style:
+`<details class="card" open>` — the summary is the 合作方式 face
+(number, group title, big starting price, unit line, tier bullet points)
+and the group's body + sub-category cards (items, price lines, FAQ
+`<details>`) sit inside the same box. The box expands/collapses natively
+(open by default, so nothing that was visible before is hidden); the
+summary carries a toggle hint (`detailsOpen` / `detailsClose` i18n keys,
+all 4 languages) that reads 收起 when open and 展開看內容、價格與常見
+問題 when closed. Pricing tiers match groups by `id`
+(brand-visual, video-content, web-systems, ai-marketing), falling back
+to the same index if an admin-edited tier list ever loses an id.
+`priceNote` + 開始聊聊 CTA stay below the grid. The separate 合作方式
+heading is gone; the hero's OUR SERVICE is the section heading (the
+hero intro 「四個大類，點開每一類看內容、價格與常見問題。」 is now
+literally true). Nav anchors `#services-<group>` stay on the boxes
+(`lib/front.ts` builds them the same way). No prices changed, no copy
+rewritten except the two new hint strings.
+
+No-content-lost check (local prod server, rendered HTML before vs
+after): a sorted unique text-line diff of /zh/services and /en/services
+shows ZERO lines removed — only the two new hint lines added (the
+合作方式 heading text still appears only as the nav item, retargeted to
+`/#process` since the homepage redesign). Counts on the new page: 4
+merged boxes with the 4 group ids, 4 big `.price` values, 6 category
+cards, 6 FAQ questions, all 25 items and all 13 price lines present
+(verified via the zero-removal diff, not by eyeballing).
+
+Local verification (2026-12-27, prod server): `npm run build` passes;
+`/zh/services` `/en/services` `/es/services` `/vi/services` all 200
+with 1 combined section, 0 `id="pricing"`, 0 合作方式 `<h2>`; homepage
+`/zh` `/en` 200 with the merged 服務與作品 section intact and no
+pricing block; `/zh/articles`, product detail page, `/admin/login` 200;
+unauthenticated `/admin/database` and `/admin/users` 307.
+
+Push + live verification: (filled in after the push lands)

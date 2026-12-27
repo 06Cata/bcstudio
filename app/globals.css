@@ -16,6 +16,17 @@ section{padding:44px 0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);g
 h2.display{font-size:clamp(38px,6vw,72px);margin:0 0 18px}
 .small{font-size:13px;color:var(--muted);line-height:1.7}.black .small{color:#b9b3a8}
 details{border-top:1px solid #ccc;padding:14px 0}summary{cursor:pointer;font-weight:800}
+/* Services page merged box: a 合作方式-style bordered card that expands /
+   collapses (native <details>, open by default). The summary is the pricing
+   face (title + big starting price + points); the detail (sub-categories,
+   items, prices, FAQs) sits below it inside the same box. */
+details.card{padding:22px}
+details.card summary{list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card .toggle-hint{display:block;margin-top:14px;font-size:13px;color:var(--muted);font-weight:800}
+details.card:not([open]) .hint-open{display:none}
+details.card[open] .hint-closed{display:none}
+details.card .grid3{margin-top:18px}
 .price{font-family:'Anton';font-size:40px}.thumb{height:180px;background:linear-gradient(135deg,#d8d2c4,#8f887a);display:flex;align-items:flex-end;padding:14px;font-family:'Anton';font-size:28px;color:#fff}
 footer{border-top:2px solid var(--ink);padding:36px 0 48px}
 input,textarea,select{width:100%;padding:10px;border:2px solid var(--ink);background:#fff;font:inherit;margin:4px 0 12px}

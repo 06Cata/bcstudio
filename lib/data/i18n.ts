@@ -28,6 +28,8 @@ export const dict = {
     "Four groups — open each one for details, prices and FAQs.",
     "Cuatro grupos: abre cada uno para ver detalles, precios y preguntas frecuentes.",
     "Bốn nhóm lớn — mở từng nhóm để xem chi tiết, báo giá và câu hỏi thường gặp."),
+  detailsOpen: D("展開看內容、價格與常見問題 ↓", "Show details, prices & FAQs ↓", "Ver detalles, precios y preguntas frecuentes ↓", "Xem chi tiết, báo giá & câu hỏi thường gặp ↓"),
+  detailsClose: D("收起 ↑", "Collapse ↑", "Contraer ↑", "Thu gọn ↑"),
   allServicesLink: D("查看完整服務與價格 →", "See all services and prices →", "Ver todos los servicios y precios →", "Xem đầy đủ dịch vụ và báo giá →"),
   ctaStart: D("開始聊聊", "Start a conversation", "Empezar a conversar", "Bắt đầu trò chuyện"),
   ctaServices: D("看看服務", "See services", "Ver servicios", "Xem dịch vụ"),
