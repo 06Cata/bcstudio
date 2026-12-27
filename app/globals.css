@@ -53,4 +53,24 @@ fieldset{border:2px solid var(--ink);margin:4px 0 12px;padding:12px}legend{font-
 .snake-arrow{align-self:center;font-size:30px;line-height:1;color:var(--accent);font-weight:800;flex:0 0 auto}
 .snake-turn{font-size:30px;line-height:1.4;color:var(--accent);font-weight:800;text-align:right;padding-right:32px}
 .snake-turn.left{text-align:left;padding-right:0;padding-left:32px}
-@media(max-width:760px){.snake-row,.snake-row.rev{flex-direction:column}.snake-arrow{transform:rotate(90deg);align-self:center}.snake-row.rev .snake-arrow{transform:rotate(-90deg)}.snake-turn{display:none}}
+/* Mobile: 3 steps per row (3×3 + 1 centred). The grid keeps the snake
+   order — reversed rows flow right-to-left via direction:rtl, reset
+   inside the cards so the text stays left-to-right. The lone 10th step
+   sits centred in the middle column. Step text shrinks to fit the
+   narrow cards; arrows stay small but visible, ↓ turns show at row ends.
+   1fr columns + min-width:0 + Chinese text that breaks anywhere means
+   no horizontal overflow at 375px. */
+@media(max-width:760px){
+  .snake-row,.snake-row.rev{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:stretch}
+  .snake-row.rev{direction:rtl}
+  .snake-row.rev .snake-card,.snake-row.rev .snake-arrow{direction:ltr}
+  .snake-row.single{grid-template-columns:repeat(3,1fr)}
+  .snake-row.single .snake-card{grid-column:2}
+  .snake-arrow{font-size:16px;min-width:0}
+  .snake-card{padding:10px 8px}
+  .snake-card h3{font-size:15px}
+  .snake-card p{font-size:11px;line-height:1.5}
+  .snake-card .num{font-size:26px}
+  .snake-turn{display:block;font-size:22px;padding-right:10px}
+  .snake-turn.left{padding-right:0;padding-left:10px}
+}

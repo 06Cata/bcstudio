@@ -155,13 +155,15 @@ export const faqs = [
 ];
 
 // ── Portfolio (6 categories, titles only — no invented case studies) ──
+// Each item belongs to one of the 6 service categories (categoryId), so
+// the homepage can show each service group's related work beneath it.
 export const portfolio = [
-  { cat: L("品牌／平面", "Brand / Graphic", "Marca / Gráfico", "Thương hiệu / Đồ họa"), title: L("品牌識別與平面設計", "Brand Identity & Graphic Design", "Identidad de marca y diseño gráfico", "Nhận diện thương hiệu & thiết kế đồ họa") },
-  { cat: L("影音／攝影", "Video / Photo", "Video / Foto", "Video / Ảnh"), title: L("影音剪輯與商品攝影", "Video Editing & Product Photography", "Edición de video y fotografía de producto", "Dựng video & chụp ảnh sản phẩm") },
-  { cat: L("印刷／實體", "Print / Physical", "Impreso / Físico", "In ấn / Vật phẩm"), title: L("印刷品與活動物料", "Print & Event Materials", "Impresos y materiales para eventos", "Ấn phẩm & vật phẩm sự kiện") },
-  { cat: L("網站／系統", "Web / Systems", "Web / Sistemas", "Web / Hệ thống"), title: L("商家官網與 Web 系統", "Business Websites & Web Systems", "Sitios corporativos y sistemas web", "Website doanh nghiệp & hệ thống web") },
-  { cat: L("AI／自動化", "AI / Automation", "IA / Automatización", "AI / Tự động hóa"), title: L("AI 工具與流程自動化", "AI Tools & Workflow Automation", "Herramientas de IA y automatización de flujos", "Công cụ AI & tự động hóa quy trình") },
-  { cat: L("數位行銷", "Digital Marketing", "Marketing digital", "Marketing số"), title: L("Google Maps + Ads 與社群代操", "Google Maps + Ads & Social Media", "Google Maps + Ads y redes sociales", "Google Maps + Ads & mạng xã hội") }
+  { categoryId: "brand-design", cat: L("品牌／平面", "Brand / Graphic", "Marca / Gráfico", "Thương hiệu / Đồ họa"), title: L("品牌識別與平面設計", "Brand Identity & Graphic Design", "Identidad de marca y diseño gráfico", "Nhận diện thương hiệu & thiết kế đồ họa") },
+  { categoryId: "video-photo", cat: L("影音／攝影", "Video / Photo", "Video / Foto", "Video / Ảnh"), title: L("影音剪輯與商品攝影", "Video Editing & Product Photography", "Edición de video y fotografía de producto", "Dựng video & chụp ảnh sản phẩm") },
+  { categoryId: "print-design", cat: L("印刷／實體", "Print / Physical", "Impreso / Físico", "In ấn / Vật phẩm"), title: L("印刷品與活動物料", "Print & Event Materials", "Impresos y materiales para eventos", "Ấn phẩm & vật phẩm sự kiện") },
+  { categoryId: "web-system", cat: L("網站／系統", "Web / Systems", "Web / Sistemas", "Web / Hệ thống"), title: L("商家官網與 Web 系統", "Business Websites & Web Systems", "Sitios corporativos y sistemas web", "Website doanh nghiệp & hệ thống web") },
+  { categoryId: "ai-automation", cat: L("AI／自動化", "AI / Automation", "IA / Automatización", "AI / Tự động hóa"), title: L("AI 工具與流程自動化", "AI Tools & Workflow Automation", "Herramientas de IA y automatización de flujos", "Công cụ AI & tự động hóa quy trình") },
+  { categoryId: "digital-marketing", cat: L("數位行銷", "Digital Marketing", "Marketing digital", "Marketing số"), title: L("Google Maps + Ads 與社群代操", "Google Maps + Ads & Social Media", "Google Maps + Ads y redes sociales", "Google Maps + Ads & mạng xã hội") }
 ];
 
 // ── Default top menu (admin can rename / sort / hide / add subpages) ──
@@ -176,7 +178,10 @@ export const defaultNav = [
       { id: "nav-group-video-content", targetType: "services", target: "video-content", sort: 2, visible: true, label: L("影音與內容", "Video & Content", "Video y contenido", "Video & nội dung") },
       { id: "nav-group-web-systems", targetType: "services", target: "web-systems", sort: 3, visible: true, label: L("網站與系統", "Websites & Systems", "Sitios web y sistemas", "Website & hệ thống") },
       { id: "nav-group-ai-marketing", targetType: "services", target: "ai-marketing", sort: 4, visible: true, label: L("AI 自動化與行銷", "AI Automation & Marketing", "Automatización con IA y marketing", "Tự động hóa AI & marketing") } ] },
-  { id: "nav-work", targetType: "section", target: "work", sort: 2, visible: true, label: L("作品案例", "Work", "Trabajos", "Dự án"), children: [] },
+  // Homepage has no separate work section any more (services + works are
+  // merged into one section, id "services") — the work nav item points
+  // there; stored D1 menus are retargeted at read time in lib/db.ts.
+  { id: "nav-work", targetType: "section", target: "services", sort: 2, visible: true, label: L("作品案例", "Work", "Trabajos", "Dự án"), children: [] },
   { id: "nav-about", targetType: "page", target: "about", sort: 3, visible: true, label: L("關於我們", "About", "Nosotros", "Về chúng tôi"),
     children: [ { id: "nav-team", targetType: "page", target: "team", sort: 1, visible: true, label: L("團隊介紹", "Our Team", "Nuestro equipo", "Đội ngũ") } ] },
   { id: "nav-process", targetType: "section", target: "process", sort: 4, visible: true, label: L("合作方式", "Working With Us", "Trabajar con nosotros", "Hợp tác với chúng tôi"),

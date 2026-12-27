@@ -6,9 +6,8 @@ import { themeSets, presets } from "@/lib/data/content";
 export const dynamic = "force-dynamic";
 
 const SECTION_LABELS: [string, string][] = [
-  ["services", "服務"],
+  ["services", "服務與作品"],
   ["advantages", "優勢"],
-  ["work", "作品"],
   ["processSection", "流程與 FAQ"],
   ["articles", "文章"],
   ["contactForm", "聯絡表單"],

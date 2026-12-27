@@ -760,3 +760,65 @@ English version on /en); 為什麼找我們 renders before the services section;
 no `id="pricing"` and no price cards on the homepage; no DESIGN CONCEPT on
 the homepage; snake markup present (arrows + turns, steps 01–10); /zh/services
 shows all 6 categories, pricing (NT$6,000 起) and FAQ.
+
+## Services + works merged, mobile 3-column process (2026-12-27, Kuo 16:03 CST — after reviewing the live redesigned homepage)
+
+1. **Services and portfolio merged on the homepage.** One section now
+(`id="services"`, heading 服務與作品 / Services & Works / Servicios y
+trabajos / Dịch vụ & dự án, new `servicesAndWorks` i18n key): the 4 service
+groups in a 2×2 grid, each card keeping its number, title, body and 1–2
+medium sub-category names, plus a 相關作品 (Related work) mini-list of
+that group's portfolio items underneath. Portfolio items now carry a
+`categoryId` (`lib/data/content.ts`) mapping them to the 6 service
+categories, so brand-visual shows 品牌識別與平面設計 + 印刷品與活動物料,
+video-content shows 影音剪輯與商品攝影, web-systems shows 商家官網與 Web 系統,
+ai-marketing shows AI 工具與流程自動化 + Google Maps + Ads 與社群代操.
+Portfolio titles are category titles only — no invented case studies;
+real cases are still 待補, noted once under the grid (`casesPending`),
+never per-card fake client names or images. The old separate services
+(`OUR SERVICE`) and black works (`PORTFOLIO`) sections are gone from the
+homepage — no duplicate headings. The standalone services page
+(`/[lang]/services`) and products/portfolio pages are untouched; the
+section order is now hero → 為什麼找我們 → services+works → process+FAQ
+→ articles → contact. The 作品 nav item now points at `#services`
+(`defaultNav` updated; stored D1 menus retargeted at read time in
+`getSiteSettings`, same pattern as the earlier `#pricing` → `#process`
+retarget). The admin homepage-section toggle for 作品 was removed
+(`SECTION_KEYS` in `lib/admin-actions.ts`, `SECTION_LABELS` in
+`app/admin/settings/page.tsx` — the merged section is governed by the
+服務與作品 toggle); the `portfolio` i18n key is now unused on the
+homepage (kept, harmless) and `ourService` is still used by the services
+page heading.
+
+2. **Mobile process is 3×3.** At ≤760px the snake rows become a grid
+(`app/globals.css`): `grid-template-columns: 1fr auto 1fr auto 1fr` so
+three step cards sit per row with small arrows between them; reversed
+rows keep the snake order via `direction: rtl` on the row (reset to `ltr`
+inside cards, so text stays left-to-right); the lone 10th step sits
+centred in the middle column (`.snake-row.single`,
+`grid-template-columns: repeat(3, 1fr)`, card in `grid-column: 2`).
+Step text shrinks to fit the narrow cards (h3 15px, body 11px, num 26px,
+card padding 10px 8px); arrows stay visible at 16px (→ / ← along a row,
+↓ turns shown again at row ends — previously hidden on mobile).
+Desktop layout unchanged (flex rows of 3 with snake arrows). No
+horizontal overflow at 375px: columns are fractional (1fr) inside `.wrap`,
+cards have `min-width: 0`, arrows are single glyphs in `auto` columns,
+and all text is Chinese or wrappable words — verified in the built CSS;
+no headless browser was available in this environment for a live
+375px screenshot, so the overflow claim rests on that CSS reasoning.
+
+Local verification (2026-12-27, `npm run build` + prod server): build
+passes; /zh /en /es /vi homepages 200 with the merged 服務與作品 heading
+in each language, `id="services"` present, `id="work"` gone, no OUR
+SERVICE / PORTFOLIO headings, 相關作品 + 案例待補 present, all 6
+portfolio titles under their groups, snake markup 4 rows (2 plain,
+1 rev, 1 rev single), steps 01–10 all present; built CSS contains the
+mobile grid rules (`1fr auto 1fr auto 1fr`, `.snake-row.single`,
+`grid-column: 2`, `.snake-turn{display:block}`) inside
+`@media(max-width:760px)`; /zh/services, /en/articles/from-digital-to-ai,
+/en/products/studio-website-template, /admin/login all 200,
+unauthenticated /admin/database and /admin/users 307. (Raw-HTML text
+counts are doubled by the embedded RSC payload — verified by reading the
+markup, not by counting occurrences.)
+
+Push + live verification: COMMIT_SHA_PENDING

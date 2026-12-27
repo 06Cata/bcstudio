@@ -168,7 +168,9 @@ export async function deleteItem(kind: Kind, id: number): Promise<void> {
 }
 
 // ── Settings ──
-const SECTION_KEYS = ["services", "advantages", "work", "processSection", "articles", "contactForm"];
+// "work" removed: services + works are one merged homepage section now,
+// governed by the "services" toggle.
+const SECTION_KEYS = ["services", "advantages", "processSection", "articles", "contactForm"];
 
 export async function saveSettings(formData: FormData): Promise<void> {
   await requireAdmin();

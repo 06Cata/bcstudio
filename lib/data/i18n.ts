@@ -32,6 +32,8 @@ export const dict = {
   ctaStart: D("開始聊聊", "Start a conversation", "Empezar a conversar", "Bắt đầu trò chuyện"),
   ctaServices: D("看看服務", "See services", "Ver servicios", "Xem dịch vụ"),
   ourService: D("OUR SERVICE", "OUR SERVICE", "NUESTROS SERVICIOS", "DỊCH VỤ CỦA CHÚNG TÔI"),
+  servicesAndWorks: D("服務與作品", "Services & Works", "Servicios y trabajos", "Dịch vụ & dự án"),
+  relatedWorks: D("相關作品", "Related work", "Trabajos relacionados", "Dự án liên quan"),
   ourAdvantages: D("OUR ADVANTAGES", "OUR ADVANTAGES", "NUESTRAS VENTAJAS", "LỢI THẾ CỦA CHÚNG TÔI"),
   advantagesTitle: D("為什麼找我們", "Why work with us", "Por qué trabajar con nosotros", "Vì sao chọn chúng tôi"),
   greatService: D("GREAT SERVICE", "GREAT SERVICE", "GRAN SERVICIO", "DỊCH VỤ TỐT"),

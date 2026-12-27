@@ -609,8 +609,14 @@ export const getSiteSettings = cache(async (): Promise<{ site: any; nav: any }> 
   // The homepage pricing section was removed (2026-12-27 redesign): the
   // menu saved in D1 still points the 合作方式 item at #pricing — retarget
   // it to the process section at read time so the saved menu keeps working.
+  // Same for the work item: services + works merged into one homepage
+  // section (id "services"), so a saved #work anchor retargets there.
   if (Array.isArray(nav)) {
-    nav = nav.map((it: any) => (it?.targetType === "section" && it?.target === "pricing" ? { ...it, target: "process" } : it));
+    nav = nav.map((it: any) => {
+      if (it?.targetType === "section" && it?.target === "pricing") return { ...it, target: "process" };
+      if (it?.targetType === "section" && it?.target === "work") return { ...it, target: "services" };
+      return it;
+    });
   }
   return { site, nav };
 });

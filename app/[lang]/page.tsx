@@ -36,19 +36,32 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   ]);
   const s = site.sections || {};
 
-  // Homepage shows only the 4 big groups with their 1-2 medium
-  // sub-category names. Full detail (items, prices, FAQs) lives on the
-  // services page.
-  const groupCards = serviceGroups.map((g: any, i: number) => (
-    <article className={`card stagger${i % 3}`} id={`services-${g.id}`} key={g.id}>
-      <div className="num">{String(i + 1).padStart(2, "0")}</div>
-      <h3>{pick(g.title, l)}</h3>
-      <p>{pick(g.body, l)}</p>
-      <ul>
-        {(pick(g.subs, l) as unknown as string[]).map((x: string) => <li key={x}>{x}</li>)}
-      </ul>
-    </article>
-  ));
+  // Services + works merged into one section: each of the 4 groups shows
+  // its 1-2 medium sub-categories plus its related portfolio items
+  // (portfolio titles only — no invented case studies; real cases are
+  // still 待補, noted once under the grid). Full detail (items, prices,
+  // FAQs) lives on the services page.
+  const groupCards = serviceGroups.map((g: any, i: number) => {
+    const works = portfolio.filter((p: any) => g.categoryIds.includes(p.categoryId));
+    return (
+      <article className={`card stagger${i % 3}`} id={`services-${g.id}`} key={g.id}>
+        <div className="num">{String(i + 1).padStart(2, "0")}</div>
+        <h3>{pick(g.title, l)}</h3>
+        <p>{pick(g.body, l)}</p>
+        <ul>
+          {(pick(g.subs, l) as unknown as string[]).map((x: string) => <li key={x}>{x}</li>)}
+        </ul>
+        {works.length > 0 && (
+          <>
+            <p className="small" style={{ marginTop: 14, fontWeight: 800 }}>{t(l, "relatedWorks")}</p>
+            <ul className="small">
+              {works.map((w: any) => <li key={w.categoryId}>{pick(w.title, l)}</li>)}
+            </ul>
+          </>
+        )}
+      </article>
+    );
+  });
 
   // 10-step process as a serpentine: rows of 3, each row reverses
   // direction, arrows connect the steps (→ along a row, ↓ at the turn).
@@ -92,29 +105,12 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       {s.services ? (
         <section id="services" className="rule-dash">
           <div className="wrap">
-            <h2 className="display">{t(l, "ourService")}</h2>
-            <div className="grid3">{groupCards}</div>
-            <p style={{ marginTop: 18 }}>
+            <h2 className="display">{t(l, "servicesAndWorks")}</h2>
+            <div className="grid2">{groupCards}</div>
+            <p className="small" style={{ marginTop: 18 }}>{t(l, "casesPending")}</p>
+            <p style={{ marginTop: 6 }}>
               <a href={`/${l}/services`}>{t(l, "allServicesLink")}</a>
             </p>
-          </div>
-        </section>
-      ) : null}
-
-      {s.work ? (
-        <section id="work" className="black rule-thick">
-          <div className="wrap">
-            <h2 className="display">{t(l, "portfolio")}</h2>
-            <p className="small">{t(l, "casesPending")}</p>
-            <div className="grid3">
-              {portfolio.map((p: any, i: number) => (
-                <article className="card" key={i}>
-                  <div className="num">{String(i + 1).padStart(2, "0")}</div>
-                  <h3>{pick(p.title, l)}</h3>
-                  <p className="small">{pick(p.cat, l)}</p>
-                </article>
-              ))}
-            </div>
           </div>
         </section>
       ) : null}
@@ -126,7 +122,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             <div className="snake">
               {processRows.map((row, ri) => (
                 <div key={ri}>
-                  <div className={`snake-row${ri % 2 === 1 ? " rev" : ""}`}>
+                  <div className={`snake-row${ri % 2 === 1 ? " rev" : ""}${row.length === 1 ? " single" : ""}`}>
                     {row.map((st: any, ci: number) => {
                       const idx = ri * 3 + ci;
                       return (
