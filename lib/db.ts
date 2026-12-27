@@ -605,7 +605,13 @@ export const getSiteSettings = cache(async (): Promise<{ site: any; nav: any }> 
   site.sections = { ...cfg.sections, ...((stored.site || {}).sections || {}) };
   site.pricing = (stored.site && stored.site.pricing) || cfg.pricing;
   const { defaultNav } = await import("./data/content");
-  const nav = stored.nav || defaultNav;
+  let nav = stored.nav || defaultNav;
+  // The homepage pricing section was removed (2026-12-27 redesign): the
+  // menu saved in D1 still points the 合作方式 item at #pricing — retarget
+  // it to the process section at read time so the saved menu keeps working.
+  if (Array.isArray(nav)) {
+    nav = nav.map((it: any) => (it?.targetType === "section" && it?.target === "pricing" ? { ...it, target: "process" } : it));
+  }
   return { site, nav };
 });
 

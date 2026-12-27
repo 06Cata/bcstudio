@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getSiteSettings, list } from "@/lib/db";
@@ -26,45 +27,34 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const l = lang as Lang;
-  // The three reads are independent — run them concurrently instead of
-  // three sequential D1 round trips (settings is shared with the layout
+  // The two reads are independent — run them concurrently instead of
+  // sequential D1 round trips (settings is shared with the layout
   // and metadata through the React cache above).
-  const [{ site }, articles, products] = await Promise.all([
+  const [{ site }, articles] = await Promise.all([
     getSiteSettings(),
     list("articles", l),
-    list("products", l),
   ]);
   const s = site.sections || {};
 
-  const groupCards = serviceGroups.map((g: any, i: number) => {
-    const cats = services.filter((c: any) => g.categoryIds.includes(c.id));
-    return (
-      <article className={`card stagger${i % 3}`} id={`services-${g.id}`} key={g.id}>
-        <div className="num">{String(i + 1).padStart(2, "0")}</div>
-        <h3>{pick(g.title, l)}</h3>
-        <p>{pick(g.body, l)}</p>
-        <ul>
-          {cats.flatMap((c: any) => c.items[l] || c.items.en).map((x: string) => <li key={x}>{x}</li>)}
-        </ul>
-        {cats.flatMap((c: any) => c.priceLines[l] || c.priceLines.en || []).map((x: string) => (
-          <p className="small" key={x}><strong>{x}</strong></p>
-        ))}
-      </article>
-    );
-  });
-
-  const detailCards = services.map((c: any, i: number) => (
-    <article className={`card stagger${i % 3}`} key={c.id}>
-      <h3>{pick(c.title, l)}</h3>
-      <p>{pick(c.body, l)}</p>
-      {(c.faqs || []).map((f: any, j: number) => (
-        <details key={j}>
-          <summary>{pick(f.q, l)}</summary>
-          <p>{pick(f.a, l)}</p>
-        </details>
-      ))}
+  // Homepage shows only the 4 big groups with their 1-2 medium
+  // sub-category names. Full detail (items, prices, FAQs) lives on the
+  // services page.
+  const groupCards = serviceGroups.map((g: any, i: number) => (
+    <article className={`card stagger${i % 3}`} id={`services-${g.id}`} key={g.id}>
+      <div className="num">{String(i + 1).padStart(2, "0")}</div>
+      <h3>{pick(g.title, l)}</h3>
+      <p>{pick(g.body, l)}</p>
+      <ul>
+        {(pick(g.subs, l) as unknown as string[]).map((x: string) => <li key={x}>{x}</li>)}
+      </ul>
     </article>
   ));
+
+  // 10-step process as a serpentine: rows of 3, each row reverses
+  // direction, arrows connect the steps (→ along a row, ↓ at the turn).
+  // Step numbers are plain .num figures, never inside a red label.
+  const processRows: any[][] = [];
+  for (let i = 0; i < processSteps.length; i += 3) processRows.push(processSteps.slice(i, i + 3));
 
   return (
     <>
@@ -76,22 +66,12 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           <p className="small">{t(l, "heroLine")}</p>
           <p>
             <a className="btn" href={`/${l}#contact`}>{t(l, "ctaStart")}</a>
-            <a className="btn ghost" href={`/${l}#services`}>{t(l, "ctaServices")}</a>
+            <a className="btn ghost" href={`/${l}/services`}>{t(l, "ctaServices")}</a>
           </p>
           <Image className="heroimg" src={heroImage} alt={site.name} width={1200} height={630} priority />
           <p className="imgnote">{placeholderCaption[l]}</p>
         </div>
       </section>
-
-      {s.services ? (
-        <section id="services" className="rule-dash">
-          <div className="wrap">
-            <h2 className="display">{t(l, "ourService")}</h2>
-            <div className="grid3">{groupCards}</div>
-            <div className="grid3">{detailCards}</div>
-          </div>
-        </section>
-      ) : null}
 
       {s.advantages ? (
         <section id="advantages" className="rule-dot">
@@ -105,6 +85,18 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+      ) : null}
+
+      {s.services ? (
+        <section id="services" className="rule-dash">
+          <div className="wrap">
+            <h2 className="display">{t(l, "ourService")}</h2>
+            <div className="grid3">{groupCards}</div>
+            <p style={{ marginTop: 18 }}>
+              <a href={`/${l}/services`}>{t(l, "allServicesLink")}</a>
+            </p>
           </div>
         </section>
       ) : null}
@@ -127,43 +119,43 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </section>
       ) : null}
 
-      {s.pricing || s.processSection ? (
-        <section id="pricing" className="rule-dash">
+      {s.processSection ? (
+        <section id="process" className="rule-dash">
           <div className="wrap">
-            <h2 className="display">{t(l, "pricingTitle")}</h2>
-            <div className="grid2">
-              {(site.pricing || []).map((tier: any) => (
-                <article className="card" key={tier.id}>
-                  <h3>{l === "zh" ? tier.nameZh : l === "en" ? tier.nameEn : l === "es" ? tier.nameEs : tier.nameVi}</h3>
-                  <div className="price">{l === "zh" ? tier.priceZh : l === "en" ? tier.priceEn : l === "es" ? tier.priceEs : tier.priceVi}</div>
-                  <p className="small">{l === "zh" ? tier.unitZh : l === "en" ? tier.unitEn : l === "es" ? tier.unitEs : tier.unitVi}</p>
-                  <ul>
-                    {(l === "zh" ? tier.pointsZh : l === "en" ? tier.pointsEn : l === "es" ? tier.pointsEs : tier.pointsVi).map((x: string) => <li key={x}>{x}</li>)}
-                  </ul>
-                </article>
+            <h2 className="display">{t(l, "processTitle")}</h2>
+            <div className="snake">
+              {processRows.map((row, ri) => (
+                <div key={ri}>
+                  <div className={`snake-row${ri % 2 === 1 ? " rev" : ""}`}>
+                    {row.map((st: any, ci: number) => {
+                      const idx = ri * 3 + ci;
+                      return (
+                        <Fragment key={idx}>
+                          {ci > 0 && (
+                            <span className="snake-arrow" aria-hidden="true">{ri % 2 === 1 ? "←" : "→"}</span>
+                          )}
+                          <article className="card snake-card">
+                            <div className="num">{String(idx + 1).padStart(2, "0")}</div>
+                            <h3>{pick(st.title, l)}</h3>
+                            <p>{pick(st.body, l)}</p>
+                          </article>
+                        </Fragment>
+                      );
+                    })}
+                  </div>
+                  {ri < processRows.length - 1 && (
+                    <div className={`snake-turn${ri % 2 === 1 ? " left" : ""}`} aria-hidden="true">↓</div>
+                  )}
+                </div>
               ))}
             </div>
-            <p className="small">{t(l, "priceNote")}</p>
-            {s.processSection ? (
-              <>
-                <h2 className="display" style={{ marginTop: 32 }}>{t(l, "processTitle")}</h2>
-                <div className="grid3">
-                  {processSteps.map((st: any, i: number) => (
-                    <article className={`card stagger${i % 3}`} key={i}>
-                      <h3>{pick(st.title, l)}</h3>
-                      <p>{pick(st.body, l)}</p>
-                    </article>
-                  ))}
-                </div>
-                <h2 className="display" style={{ marginTop: 32 }}>{t(l, "faq")}</h2>
-                {faqs.map((f: any, i: number) => (
-                  <details key={i}>
-                    <summary>{pick(f.q, l)}</summary>
-                    <p>{pick(f.a, l)}</p>
-                  </details>
-                ))}
-              </>
-            ) : null}
+            <h2 className="display" style={{ marginTop: 32 }}>{t(l, "faq")}</h2>
+            {faqs.map((f: any, i: number) => (
+              <details key={i}>
+                <summary>{pick(f.q, l)}</summary>
+                <p>{pick(f.a, l)}</p>
+              </details>
+            ))}
           </div>
         </section>
       ) : null}
@@ -180,25 +172,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
                   <h3>{a.title}</h3>
                   <p className="small">{a.excerpt}</p>
                   <p><a href={`/${l}/articles/${a.slug}`}>{t(l, "readMore")}</a></p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {s.products ? (
-        <section className="rule-dash">
-          <div className="wrap">
-            <h2 className="display">{t(l, "design")}</h2>
-            <div className="grid3">
-              {products.map((p) => (
-                <article className="card" key={p.slug}>
-                  {p.cover_image ? <Image className="coverimg" src={p.cover_image} alt={p.cover_alt || p.title} width={800} height={450} /> : null}
-                  <h3>{p.title}</h3>
-                  <p className="small">{p.excerpt}</p>
-                  <p><strong>{p.price_label || ""}</strong> · {t(l, "showcaseOnly")}</p>
-                  <p><a href={`/${l}/products/${p.slug}`}>{t(l, "readMore")}</a></p>
                 </article>
               ))}
             </div>

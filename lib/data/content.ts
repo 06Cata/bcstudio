@@ -10,24 +10,28 @@ const pick = (o, lang) => o?.[lang] ?? o?.en ?? o?.zh ?? "";
 // ── 4 service groups (homepage) ──
 export const serviceGroups = [
   { id: "brand-visual", categoryIds: ["brand-design", "print-design"],
+    subs: L(["品牌／平面設計", "印刷／實體設計"], ["Brand & Graphic Design", "Print & Physical Design"], ["Diseño de marca y gráfico", "Diseño impreso y físico"], ["Thiết kế thương hiệu & đồ họa", "Thiết kế in ấn & vật phẩm"]),
     title: L("品牌與視覺", "Brand & Visual", "Marca e imagen", "Thương hiệu & hình ảnh"),
     body: L("Logo、宣傳圖、簡報，加上印刷品、禮品和展場物料。線上和實體用同一套設計。",
       "Logos, promo graphics and decks, plus print, gifts and event materials. The same design online and in print.",
       "Logo, gráficos promocionales y presentaciones, además de impresos, regalos y materiales para eventos. El mismo diseño en línea y en papel.",
       "Logo, hình quảng bá và thuyết trình, cộng ấn phẩm, quà tặng và vật phẩm sự kiện. Online và in ấn dùng chung một thiết kế.") },
   { id: "video-content", categoryIds: ["video-photo"],
+    subs: L(["影音剪輯", "商品攝影"], ["Video editing", "Product photography"], ["Edición de video", "Fotografía de producto"], ["Dựng video", "Chụp ảnh sản phẩm"]),
     title: L("影音與內容", "Video & Content", "Video y contenido", "Video & nội dung"),
-    body: L("剪影片、拍商品照、做社群圖文。每一項的價格都寫在合作方式那一區。",
-      "Video editing, product photography and social content. Prices for each are listed under Working With Us.",
-      "Edición de video, fotografía de producto y contenido para redes. El precio de cada uno está en Trabajar con nosotros.",
-      "Dựng video, chụp ảnh sản phẩm và làm nội dung mạng xã hội. Giá từng hạng mục nằm ở mục Hợp tác với chúng tôi.") },
+    body: L("剪影片、拍商品照、做社群圖文。詳細內容與價格在服務頁面。",
+      "Video editing, product photography and social content. Details and prices are on the services page.",
+      "Edición de video, fotografía de producto y contenido para redes. Los detalles y precios están en la página de servicios.",
+      "Dựng video, chụp ảnh sản phẩm và làm nội dung mạng xã hội. Chi tiết và báo giá ở trang dịch vụ.") },
   { id: "web-systems", categoryIds: ["web-system"],
+    subs: L(["網站／系統開發"], ["Website & System Development"], ["Desarrollo de sitios web y sistemas"], ["Phát triển website & hệ thống"]),
     title: L("網站與系統", "Websites & Systems", "Sitios web y sistemas", "Website & hệ thống"),
     body: L("一頁式 NT$4,000 起、商家官網 NT$15,000 起、全客製 NT$40,000 起。先做你需要的部分就好。",
       "One-page sites from NT$4,000, business websites from NT$15,000, custom work from NT$40,000. Start with what you need.",
       "Sitios de una página desde NT$4,000, sitios corporativos desde NT$15,000, trabajo a medida desde NT$40,000. Empieza con lo que necesitas.",
       "Website một trang từ NT$4,000, website doanh nghiệp từ NT$15,000, tùy chỉnh từ NT$40,000. Làm phần bạn cần trước là được.") },
   { id: "ai-marketing", categoryIds: ["ai-automation", "digital-marketing"],
+    subs: L(["AI／自動化工具", "數位行銷"], ["AI & Automation Tools", "Digital Marketing"], ["Herramientas de IA y automatización", "Marketing digital"], ["Công cụ AI & tự động hóa", "Marketing số"]),
     title: L("AI 自動化與行銷", "AI Automation & Marketing", "Automatización con IA y marketing", "Tự động hóa AI & marketing"),
     body: L("LINE Bot NT$5,000 起、社群代操 NT$3,000／月起、Google Maps + Ads NT$2,000／月起。",
       "LINE bots from NT$5,000, social media management from NT$3,000 a month, Google Maps + Ads from NT$2,000 a month.",
@@ -93,23 +97,23 @@ export const services = [
     faqs: [{ q: L("廣告預算要準備多少？", "How much ad budget do we need?", "¿Cuánto presupuesto publicitario necesitamos?", "Cần chuẩn bị ngân sách quảng cáo bao nhiêu?"), a: L("Google Maps + Ads NT$2,000／月起，另加廣告費 15%，廣告費另付給平台。實際廣告預算依產業、地區與目標估算，服務費與廣告費分開列清楚。", "Google Maps + Ads starts at NT$2,000/mo plus 15% of ad spend, with ad spend paid to the platform. Your actual budget depends on industry, area and goals; service fees and ad spend are listed separately.", "Google Maps + Ads desde NT$2,000/mes más 15% de la inversión publicitaria, pagada a la plataforma. Tu presupuesto real depende del sector, la zona y las metas; honorarios e inversión se detallan por separado.", "Google Maps + Ads từ NT$2,000/tháng cộng 15% chi phí quảng cáo, chi phí quảng cáo trả cho nền tảng. Ngân sách thực tế tùy ngành, khu vực và mục tiêu; phí dịch vụ và chi phí quảng cáo liệt kê riêng.") }] }
 ];
 
-// ── Advantages (plain client language) ──
+// ── Advantages (why work with us) ──
 export const advantages = [
-  { title: L("多雲部署，不被單一雲綁死", "Multi-cloud, no lock-in", "Multinube, sin ataduras", "Đa đám mây, không bị khóa vào một nhà cung cấp"),
-    body: L("AWS、Google Cloud、Microsoft Azure 都能放，也能配合你已經在用的雲。之後想換一家或擴充，不用整套重做。",
-      "We can host on AWS, Google Cloud or Microsoft Azure, or work with the cloud you already use. Moving or scaling later does not mean rebuilding everything.",
-      "Podemos alojar en AWS, Google Cloud o Microsoft Azure, o trabajar con la nube que ya usas. Cambiar o crecer después no significa rehacer todo.",
-      "Có thể đặt trên AWS, Google Cloud, Microsoft Azure, hoặc dùng đám mây bạn đang dùng. Sau này muốn chuyển hay mở rộng không phải làm lại từ đầu.") },
-  { title: L("依實際需求架設", "Built around your actual needs", "Construido según tus necesidades reales", "Xây dựng theo nhu cầu thực tế"),
-    body: L("要排程就架排程，資料庫看你的資料長什麼樣子選關聯式或非關聯式。用不到的東西不架，之後維護也簡單。",
-      "Scheduled jobs if you need them; a relational or non-relational database depending on your data. We do not build parts you will not use.",
-      "Tareas programadas si las necesitas; base de datos relacional o no relacional según tus datos. No construimos partes que no vas a usar.",
-      "Cần tác vụ theo lịch thì dựng; cơ sở dữ liệu quan hệ hay phi quan hệ tùy dữ liệu của bạn. Phần không dùng đến thì không dựng.") },
-  { title: L("安全防護先顧好", "Security from the start", "Seguridad desde el inicio", "Bảo mật ngay từ đầu"),
-    body: L("防火牆和 IP 管制會一起設定，後台只讓你的人連得進來。",
-      "Firewall and IP controls are set up so only your people can reach the admin.",
-      "Configuramos firewall y controles de IP para que solo tu gente pueda entrar al panel.",
-      "Thiết lập tường lửa và kiểm soát IP để chỉ người của bạn mới vào được trang quản trị.") }
+  { title: L("按需求與預算上雲", "Cloud, sized to your needs and budget", "Nube según tus necesidades y presupuesto", "Lên đám mây theo nhu cầu và ngân sách"),
+    body: L("依需求與預算設計程式，自動部署上雲，之後要改不用等太久。",
+      "We design the code around your needs and budget, deploy it to the cloud automatically, and keep later changes quick — no long waits.",
+      "Diseñamos el código según tus necesidades y presupuesto, lo desplegamos en la nube de forma automática y los cambios posteriores no tardan.",
+      "Thiết kế code theo nhu cầu và ngân sách của bạn, tự động triển khai lên đám mây, sau này cần sửa cũng không phải chờ lâu.") },
+  { title: L("先訪談，再設計資料庫", "Interview first, then design the database", "Primero entrevistamos, luego diseñamos la base de datos", "Phỏng vấn trước, rồi mới thiết kế cơ sở dữ liệu"),
+    body: L("先訪談再設計：依需求規劃資料庫與系統架構，把維運也考慮進去。",
+      "We interview first, then design: the database and system architecture are planned around your needs, with maintenance thought through from the start.",
+      "Primero entrevistamos y luego diseñamos: la base de datos y la arquitectura del sistema se planifican según tus necesidades, pensando en el mantenimiento desde el inicio.",
+      "Phỏng vấn trước rồi mới thiết kế: cơ sở dữ liệu và kiến trúc hệ thống được hoạch định theo nhu cầu của bạn, tính cả việc vận hành về sau.") },
+  { title: L("防火牆與 IP 管制", "Firewall and IP controls", "Firewall y control de IP", "Tường lửa và kiểm soát IP"),
+    body: L("依需求與預算架設防火牆、限定 IP 存取，幫你把門鎖好。",
+      "We set up a firewall and restrict access by IP, sized to your needs and budget — keeping the door locked for everyone else.",
+      "Instalamos un firewall y limitamos el acceso por IP, según tus necesidades y presupuesto, para que la puerta quede bien cerrada.",
+      "Dựng tường lửa và giới hạn truy cập theo IP, theo nhu cầu và ngân sách của bạn — khóa cửa cẩn thận giúp bạn.") }
 ];
 
 // ── 10-step cooperation process (no step numbers shown on the front) ──
@@ -129,10 +133,10 @@ export const processSteps = [
 // ── FAQs ──
 export const faqs = [
   { q: L("報價怎麼算？", "How does pricing work?", "¿Cómo se calculan los precios?", "Báo giá tính thế nào?"),
-    a: L("起價寫在合作方式那一區：一頁式網站 NT$4,000 起、商家官網 NT$15,000 起、全客製網站／系統 NT$40,000 起、Logo NT$6,000 起、LINE Bot NT$5,000 起、社群代操 NT$3,000／月起、Google Maps + Ads NT$2,000／月起＋廣告費 15%。未稅，主機、網域、廣告費、LINE／Notion 訂閱另計。最後多少錢，提案裡會逐項列出來；印刷看數量、尺寸、材質和加工方式。",
-      "Starting prices are under Working With Us: one-page sites from NT$4,000, business websites from NT$15,000, custom websites/systems from NT$40,000, logos from NT$6,000, LINE bots from NT$5,000, social media management from NT$3,000 a month, Google Maps + Ads from NT$2,000 a month plus 15% of ad spend. Prices exclude tax; hosting, domains, ad spend and LINE/Notion subscriptions are separate. The final amount is itemised in the proposal; print is estimated by quantity, size, material and finishing.",
-      "Los precios desde están en Trabajar con nosotros: sitios de una página desde NT$4,000, sitios corporativos desde NT$15,000, sitios/sistemas a medida desde NT$40,000, logo desde NT$6,000, bots de LINE desde NT$5,000, gestión de redes desde NT$3,000 al mes, Google Maps + Ads desde NT$2,000 al mes más 15% de la inversión publicitaria. Sin impuestos; hosting, dominios, inversión publicitaria y suscripciones de LINE/Notion son aparte. El monto final se detalla en la propuesta; la impresión se estima por cantidad, tamaño, material y acabados.",
-      "Giá khởi điểm nằm ở mục Hợp tác với chúng tôi: website một trang từ NT$4,000, website doanh nghiệp từ NT$15,000, website/hệ thống tùy chỉnh từ NT$40,000, logo từ NT$6,000, LINE Bot từ NT$5,000, quản trị mạng xã hội từ NT$3,000/tháng, Google Maps + Ads từ NT$2,000/tháng cộng 15% chi phí quảng cáo. Chưa gồm thuế; hosting, tên miền, chi phí quảng cáo và gói LINE/Notion tính riêng. Số tiền cuối cùng liệt kê từng mục trong đề xuất; in ấn ước tính theo số lượng, kích thước, chất liệu và gia công.") },
+    a: L("起價寫在服務頁面：一頁式網站 NT$4,000 起、商家官網 NT$15,000 起、全客製網站／系統 NT$40,000 起、Logo NT$6,000 起、LINE Bot NT$5,000 起、社群代操 NT$3,000／月起、Google Maps + Ads NT$2,000／月起＋廣告費 15%。未稅，主機、網域、廣告費、LINE／Notion 訂閱另計。最後多少錢，提案裡會逐項列出來；印刷看數量、尺寸、材質和加工方式。",
+      "Starting prices are on the services page: one-page sites from NT$4,000, business websites from NT$15,000, custom websites/systems from NT$40,000, logos from NT$6,000, LINE bots from NT$5,000, social media management from NT$3,000 a month, Google Maps + Ads from NT$2,000 a month plus 15% of ad spend. Prices exclude tax; hosting, domains, ad spend and LINE/Notion subscriptions are separate. The final amount is itemised in the proposal; print is estimated by quantity, size, material and finishing.",
+      "Los precios desde están en la página de servicios: sitios de una página desde NT$4,000, sitios corporativos desde NT$15,000, sitios/sistemas a medida desde NT$40,000, logo desde NT$6,000, bots de LINE desde NT$5,000, gestión de redes desde NT$3,000 al mes, Google Maps + Ads desde NT$2,000 al mes más 15% de la inversión publicitaria. Sin impuestos; hosting, dominios, inversión publicitaria y suscripciones de LINE/Notion son aparte. El monto final se detalla en la propuesta; la impresión se estima por cantidad, tamaño, material y acabados.",
+      "Giá khởi điểm nằm ở trang dịch vụ: website một trang từ NT$4,000, website doanh nghiệp từ NT$15,000, website/hệ thống tùy chỉnh từ NT$40,000, logo từ NT$6,000, LINE Bot từ NT$5,000, quản trị mạng xã hội từ NT$3,000/tháng, Google Maps + Ads từ NT$2,000/tháng cộng 15% chi phí quảng cáo. Chưa gồm thuế; hosting, tên miền, chi phí quảng cáo và gói LINE/Notion tính riêng. Số tiền cuối cùng liệt kê từng mục trong đề xuất; in ấn ước tính theo số lượng, kích thước, chất liệu và gia công.") },
   { q: L("可以修改幾次？", "How many revisions are included?", "¿Cuántas revisiones incluye?", "Được sửa mấy lần?"),
     a: L("修改範圍與次數會在提案／報價時先約定，寫進合作內容裡。初版提出後依你的回饋調整，超出約定範圍的新增需求會另外確認。",
       "Revision scope is agreed in the proposal and written into the engagement. We refine from your feedback on the first version; anything beyond the agreed scope is confirmed separately.",
@@ -175,7 +179,7 @@ export const defaultNav = [
   { id: "nav-work", targetType: "section", target: "work", sort: 2, visible: true, label: L("作品案例", "Work", "Trabajos", "Dự án"), children: [] },
   { id: "nav-about", targetType: "page", target: "about", sort: 3, visible: true, label: L("關於我們", "About", "Nosotros", "Về chúng tôi"),
     children: [ { id: "nav-team", targetType: "page", target: "team", sort: 1, visible: true, label: L("團隊介紹", "Our Team", "Nuestro equipo", "Đội ngũ") } ] },
-  { id: "nav-process", targetType: "section", target: "pricing", sort: 4, visible: true, label: L("合作方式", "Working With Us", "Trabajar con nosotros", "Hợp tác với chúng tôi"),
+  { id: "nav-process", targetType: "section", target: "process", sort: 4, visible: true, label: L("合作方式", "Working With Us", "Trabajar con nosotros", "Hợp tác với chúng tôi"),
     children: [ { id: "nav-faq", targetType: "page", target: "faq", sort: 1, visible: true, label: L("常見問題", "FAQ", "Preguntas frecuentes", "Câu hỏi thường gặp") } ] },
   { id: "nav-articles", targetType: "articles", target: "", sort: 5, visible: true, label: L("文章", "Articles", "Artículos", "Bài viết"), children: [] },
   { id: "nav-products", targetType: "products", target: "", sort: 6, visible: true, label: L("產品", "Products", "Productos", "Sản phẩm"), children: [] },

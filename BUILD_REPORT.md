@@ -688,3 +688,64 @@ Gmail.
   repeat visit, and warm-isolate / nearby-edge visitors see
   0.7–0.9s; getting every request under ~1s from cold would need
   keeping isolates warm, which was not done here.
+
+## Homepage redesign (2026-12-27, Kuo 10:55 CST — she was looking at the live site)
+
+Kuo's 7 requests, all done:
+1. **Fewer services on the homepage** — the homepage now shows only the 4 big
+   groups with their 1–2 medium sub-category names (`subs` on `serviceGroups`:
+   品牌／平面設計＋印刷／實體設計；影音剪輯＋商品攝影；網站／系統開發；
+   AI／自動化工具＋數位行銷 — 社群圖文行銷 folded into the group body text).
+   No item lists, no price lines on the cards. A "查看完整服務與價格 →" link
+   goes to the new services page.
+2. **Hero sentence optimised** — `heroLine` is now 「我們做創意視覺、網站與
+   AI 流程設計導入，依需求客製化工具，幫你把重複的手動工作自動化。」 in all
+   4 languages. 你/您: the page already uses 你 everywhere (form reply
+   「已收到你的詢問」, about page 「跟你溝通」), and Kuo's sentence uses 你 —
+   so 你 throughout. Root layout metadata description updated to match.
+3. **Services un-messed + moved below why-us** — homepage order is now hero →
+   為什麼找我們 → services → works → process + FAQ → articles → contact.
+   The 6-category detail (items, prices, FAQs) moved off the homepage entirely
+   to the new `/[lang]/services` page (see below).
+4. **為什麼找我們 rewritten** (3 items, titles + bodies, 4 languages):
+   按需求與預算上雲「依需求與預算設計程式，自動部署上雲，之後要改不用等太
+   久。」；先訪談，再設計資料庫「先訪談再設計：依需求規劃資料庫與系統架構，
+   把維運也考慮進去。」；防火牆與 IP 管制「依需求與預算架設防火牆、限定 IP
+   存取，幫你把門鎖好。」 Old multi-cloud/AWS wording is gone.
+5. **合作方式 pricing block removed from the homepage** — the pricing tiers
+   were NOT deleted: the data still lives in settings (`site.pricing`,
+   admin-editable) and now renders on the **services page** instead
+   (`/[lang]/services#pricing`, same cards + price note). Homepage has no
+   `id="pricing"` section and no `.price` cards. The admin homepage-section
+   toggles for 價格／產品 were removed too (SECTION_KEYS + SECTION_LABELS) —
+   those homepage sections no longer exist.
+6. **Process as a snake with arrows** — 10 steps in rows of 3, each row
+   reverses direction (row 1 L→R, row 2 R→L, row 3 L→R, row 4 one card),
+   → / ← arrows between cards and ↓ turn arrows at row ends
+   (`.snake-row` / `.rev` / `.snake-arrow` / `.snake-turn` in globals.css).
+   Mobile: single column, arrows rotate to ↓, turn arrows hidden. Step
+   numbers are plain `.num` figures (01–10); there are no red labels, so the
+   "no numbers inside red labels" rule is kept. Step names unchanged.
+7. **DESIGN CONCEPT removed from the homepage** — the products showcase
+   section headed DESIGN CONCEPT is gone from the homepage. Products still
+   exist at `/[lang]/products` and detail pages; nothing else was deleted.
+
+New route: `app/[lang]/services/page.tsx` (○ Static, `force-static` +
+`revalidate = false`, same ISR pattern as other front pages; added to
+sitemap.xml). It renders the 4 groups with all 6 categories (items, price
+lines, FAQs) + the pricing tiers. Nav: `navHref` for targetType "services"
+now returns `/[lang]/services#services-<group>` instead of the homepage
+anchor; the stored menu in D1 is retargeted at read time in `getSiteSettings`
+(the saved 合作方式 item pointed at `#pricing`, which no longer exists —
+now `#process`). References to 合作方式那一區 in copy (FAQ answer, group
+body, site descriptions) now point at the services page.
+
+Local verification (2026-12-27, `npm run build` + prod server): build passes,
+`/[lang]/services` ○ Static; /zh /en /es /vi homepages 200 with the new
+sentence, why-us above services, services above work above process, no price
+cards, no DESIGN CONCEPT, snake markup (4 rows, 2 reversed, 8 →, 2 ←, 3 ↓,
+numbers 01–10); services page 200 in all 4 languages with all 6 categories,
+items, price lines, FAQs and pricing; sitemap lists the services URLs;
+`/admin/login` 200, unauthenticated `/admin/articles` 307, article/product
+detail pages 200. (Raw-HTML text counts are doubled by the embedded RSC
+payload — verified by reading the markup, not by counting occurrences.)

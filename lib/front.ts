@@ -8,7 +8,7 @@ export const pick = (o: any, lang: string): string => o?.[lang] ?? o?.en ?? o?.z
 
 export function navHref(lang: string, it: any): string {
   switch (it.targetType) {
-    case "services": return `/${lang}#services${it.target ? `-${it.target}` : ""}`;
+    case "services": return `/${lang}/services${it.target ? `#services-${it.target}` : ""}`;
     case "section": return `/${lang}#${it.target || ""}`;
     case "page": return `/${lang}/pages/${it.target}`;
     case "articles": return `/${lang}/articles`;

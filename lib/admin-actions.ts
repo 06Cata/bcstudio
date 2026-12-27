@@ -168,7 +168,7 @@ export async function deleteItem(kind: Kind, id: number): Promise<void> {
 }
 
 // ── Settings ──
-const SECTION_KEYS = ["services", "advantages", "work", "pricing", "processSection", "articles", "products", "contactForm"];
+const SECTION_KEYS = ["services", "advantages", "work", "processSection", "articles", "contactForm"];
 
 export async function saveSettings(formData: FormData): Promise<void> {
   await requireAdmin();

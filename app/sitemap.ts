@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const urls: MetadataRoute.Sitemap = [];
   for (const lang of LANGS) {
     urls.push({ url: `${base}/${lang}`, lastModified: new Date() });
+    urls.push({ url: `${base}/${lang}/services`, lastModified: new Date() });
     urls.push({ url: `${base}/${lang}/articles`, lastModified: new Date() });
     urls.push({ url: `${base}/${lang}/products`, lastModified: new Date() });
     for (const kind of ["articles", "products"] as const) {

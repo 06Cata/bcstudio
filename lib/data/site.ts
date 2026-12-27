@@ -12,10 +12,10 @@ export const siteConfig = {
   taglineEn: "From digital to AI — helping your business keep up with the times.",
   taglineEs: "Diseño de marca × Sitios y sistemas × Automatización con IA × Marketing digital",
   taglineVi: "Thiết kế thương hiệu × Website & hệ thống × Tự động hóa AI × Marketing số",
-  descriptionZh: "BC Studio 有設計師也有工程師。Logo、網站、影音、LINE Bot、廣告投放都可以找我們，起價寫在合作方式那一區。",
-  descriptionEn: "BC Studio has designers and engineers. Logos, websites, video, LINE bots and ad campaigns — starting prices are listed under Working With Us.",
-  descriptionEs: "BC Studio tiene diseñadores e ingenieros. Logos, sitios web, video, bots de LINE y publicidad: los precios desde están en Trabajar con nosotros.",
-  descriptionVi: "BC Studio có cả nhà thiết kế và kỹ sư. Logo, website, video, LINE Bot và chạy quảng cáo đều làm được; giá khởi điểm nằm ở mục Hợp tác với chúng tôi.",
+  descriptionZh: "BC Studio 有設計師也有工程師。Logo、網站、影音、LINE Bot、廣告投放都可以找我們，起價寫在服務頁面。",
+  descriptionEn: "BC Studio has designers and engineers. Logos, websites, video, LINE bots and ad campaigns — starting prices are listed on the services page.",
+  descriptionEs: "BC Studio tiene diseñadores e ingenieros. Logos, sitios web, video, bots de LINE y publicidad: los precios desde están en la página de servicios.",
+  descriptionVi: "BC Studio có cả nhà thiết kế và kỹ sư. Logo, website, video, LINE Bot và chạy quảng cáo đều làm được; giá khởi điểm nằm ở trang dịch vụ.",
   // Contact details are intentionally empty: fill them in the admin
   // (Settings) instead of shipping fake contact data.
   contactEmail: "",
