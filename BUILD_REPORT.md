@@ -884,3 +884,38 @@ regression. Confirmed live: 0 occurrences of VISUAL SHOWCASE / MUESTRA
 VISUAL / TRƯNG BÀY on all 4 homepages; exactly 9 snake cards numbered
 01–09 with the short copy and the merged step 06 in all 4 languages; 0
 `snake-row single`; /zh/articles and /zh/services 200.
+
+## 服務與作品列出全部 6 類、為什麼找我們手機版縮小 (2026-12-27 16:25, Kuo)
+
+- **Services + works lists all 6 categories**: the merged homepage
+  section no longer shows the 4 groups — it iterates the 6 `services`
+  categories directly (品牌／平面設計、印刷／實體設計、影音／攝影、
+  網站／系統開發、AI／自動化工具、數位行銷), each card with number
+  01–06, title, body (including starting prices) and its related-work
+  mini-list (portfolio matched by `categoryId`, exactly 1 per category;
+  titles are category names, not invented cases; real cases still
+  案例待補, noted once under the grid). `serviceGroups` stays only on
+  the services page (grouping + nav anchors `#services-<group>`), so
+  the nav is unaffected. New `.grid3x2`: 3 columns × 2 rows on desktop,
+  2 columns × 3 rows on mobile (≤760px, gap 12px); mobile card text
+  shrinks to fit the narrow cards (h3 19px, body 13px, num 36px,
+  padding 14px 12px, ul padding-left 18px).
+- **Why-us mobile compact (mobile only, desktop unchanged, no copy
+  cut)**: section padding 44px → 22px, heading 38px → 30px,
+  card padding 22px → 12px 14px, card title 26px → 18px, body
+  16px → 13px / line-height 1.5, grid gap 18px → 10px. Estimated
+  mobile section height ~710px → ~385px (about half, estimated from
+  CSS sizes — no headless browser in this environment to measure a
+  real 375px render). No horizontal overflow at 375px by the same
+  CSS reasoning as the process grid (1fr columns + min-width:0 +
+  Chinese text that breaks anywhere), stated honestly here.
+
+Local verification (2026-12-27, prod server): `npm run build` passes;
+`/zh` `/en` `/es` `/vi` all 200 with all 6 category names in each
+language, 6 `services-<category>` anchors, `grid3x2` present, 6
+相關作品 labels, 1 案例待補 note, `id="advantages"` present; built
+CSS contains the mobile 2-column rule
+(`grid-template-columns:repeat(2,1fr)`) and the `#advantages` compact
+rules (padding 22px, h2 30px, card padding 12px 14px, card p 13px);
+`/zh/services`, article/product detail pages, `/admin/login` 200;
+unauthenticated `/admin/database` and `/admin/users` 307.

@@ -10,7 +10,7 @@ nav{display:flex;gap:16px;margin-left:auto;font-size:14px;font-weight:600}nav a{
 .lang{border:2px solid var(--ink);padding:4px 10px;text-decoration:none;font-weight:800;font-size:13px;background:#fff}
 .hero{padding:64px 0 40px}.hero h1{font-size:clamp(52px,9vw,118px);margin:10px 0}.hero p{max-width:640px;font-size:18px}
 .kicker{font-weight:800;letter-spacing:.2em;font-size:12px}.btn{display:inline-block;background:var(--ink);color:#fff;padding:12px 20px;text-decoration:none;font-weight:800;margin:6px 8px 0 0}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
-section{padding:44px 0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section{padding:44px 0}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid3x2{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .card{background:var(--paper);border:2px solid var(--ink);padding:22px}.card h3{font-size:26px;margin:0 0 8px}.num{font-family:'Anton';font-size:56px}
 .black{background:var(--ink);color:var(--cream)}.black .display{color:var(--cream)}.black .card{background:#1c1c1c;border-color:var(--cream);color:var(--cream)}
 h2.display{font-size:clamp(38px,6vw,72px);margin:0 0 18px}
@@ -70,4 +70,27 @@ fieldset{border:2px solid var(--ink);margin:4px 0 12px;padding:12px}legend{font-
   .snake-card .num{font-size:26px}
   .snake-turn{display:block;font-size:22px;padding-right:10px}
   .snake-turn.left{padding-right:0;padding-left:10px}
+}
+
+/* Services + works: 6 categories, 3×2 on desktop, 2×3 on mobile.
+   Mobile cards are narrow (~165px), so card text shrinks to fit;
+   1fr columns + min-width:0 + Chinese text that breaks anywhere means
+   no horizontal overflow at 375px. */
+/* Why-us (為什麼找我們): mobile-only compact pass — tighter section
+   padding, smaller heading, smaller card padding/text and gaps, so the
+   section is roughly half its previous mobile height. Desktop
+   unchanged; no copy cut. */
+@media(max-width:760px){
+  .grid3x2{grid-template-columns:repeat(2,1fr);gap:12px}
+  .grid3x2 .card{padding:14px 12px;min-width:0}
+  .grid3x2 .card h3{font-size:19px}
+  .grid3x2 .card p{font-size:13px;line-height:1.55}
+  .grid3x2 .card .num{font-size:36px}
+  .grid3x2 .card ul{padding-left:18px}
+  #advantages{padding:22px 0}
+  #advantages h2.display{font-size:30px;margin:0 0 10px}
+  #advantages .grid3{gap:10px}
+  #advantages .card{padding:12px 14px}
+  #advantages .card h3{font-size:18px;margin:0 0 2px}
+  #advantages .card p{font-size:13px;line-height:1.5;margin:0}
 }

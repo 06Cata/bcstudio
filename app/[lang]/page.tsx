@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getSiteSettings } from "@/lib/db";
 import { t } from "@/lib/data/i18n";
-import { serviceGroups, services, advantages, processSteps, faqs, portfolio } from "@/lib/data/content";
+import { services, advantages, processSteps, faqs, portfolio } from "@/lib/data/content";
 import { pick, isLang, type Lang } from "@/lib/front";
 import { heroImage, placeholderCaption } from "@/lib/images";
 import ContactForm from "./ContactForm";
@@ -30,21 +30,18 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { site } = await getSiteSettings();
   const s = site.sections || {};
 
-  // Services + works merged into one section: each of the 4 groups shows
-  // its 1-2 medium sub-categories plus its related portfolio items
-  // (portfolio titles only — no invented case studies; real cases are
-  // still 待補, noted once under the grid). Full detail (items, prices,
-  // FAQs) lives on the services page.
-  const groupCards = serviceGroups.map((g: any, i: number) => {
-    const works = portfolio.filter((p: any) => g.categoryIds.includes(p.categoryId));
+  // Services + works merged into one section: all 6 service categories
+  // listed (not just the 4 groups), each with its related portfolio
+  // item (portfolio titles only — no invented case studies; real cases
+  // are still 待補, noted once under the grid). Full detail (items,
+  // prices, FAQs) lives on the services page.
+  const categoryCards = services.map((c: any, i: number) => {
+    const works = portfolio.filter((p: any) => p.categoryId === c.id);
     return (
-      <article className={`card stagger${i % 3}`} id={`services-${g.id}`} key={g.id}>
+      <article className={`card stagger${i % 3}`} id={`services-${c.id}`} key={c.id}>
         <div className="num">{String(i + 1).padStart(2, "0")}</div>
-        <h3>{pick(g.title, l)}</h3>
-        <p>{pick(g.body, l)}</p>
-        <ul>
-          {(pick(g.subs, l) as unknown as string[]).map((x: string) => <li key={x}>{x}</li>)}
-        </ul>
+        <h3>{pick(c.title, l)}</h3>
+        <p>{pick(c.body, l)}</p>
         {works.length > 0 && (
           <>
             <p className="small" style={{ marginTop: 14, fontWeight: 800 }}>{t(l, "relatedWorks")}</p>
@@ -101,7 +98,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         <section id="services" className="rule-dash">
           <div className="wrap">
             <h2 className="display">{t(l, "servicesAndWorks")}</h2>
-            <div className="grid2">{groupCards}</div>
+            <div className="grid3x2">{categoryCards}</div>
             <p className="small" style={{ marginTop: 18 }}>{t(l, "casesPending")}</p>
             <p style={{ marginTop: 6 }}>
               <a href={`/${l}/services`}>{t(l, "allServicesLink")}</a>
