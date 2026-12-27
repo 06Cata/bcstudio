@@ -919,3 +919,13 @@ CSS contains the mobile 2-column rule
 rules (padding 22px, h2 30px, card padding 12px 14px, card p 13px);
 `/zh/services`, article/product detail pages, `/admin/login` 200;
 unauthenticated `/admin/database` and `/admin/users` 307.
+
+Push + live verification (2026-12-27, Kuo 16:25 CST): commit `f444642d`
+(3 files, main; approval granted first time). Live (Workers auto-deploy,
+~3 min after push): /zh 200 (2.09s first request), /en 200 (2.03s),
+/es 200 (0.98s), /vi 200 (2.10s) — first-request TTFB ~1–2.1s is the
+cold-isolate cost on a fresh deploy (new buildId empties the cache), not a
+regression. Confirmed live: `grid3x2` present and 6 `services-<category>`
+anchors on all 4 homepages, 0 old group anchors, all 6 category names in
+zh and en, 6 相關作品 labels, 1 案例待補 note, `id="advantages"` present;
+/zh/services 200.
