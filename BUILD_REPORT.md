@@ -749,3 +749,14 @@ items, price lines, FAQs and pricing; sitemap lists the services URLs;
 `/admin/login` 200, unauthenticated `/admin/articles` 307, article/product
 detail pages 200. (Raw-HTML text counts are doubled by the embedded RSC
 payload — verified by reading the markup, not by counting occurrences.)
+
+Push + live verification (2026-12-27 15:09 CST, Kuo tapped 「好，重新推送」):
+commit `cc3b13e4` (13 files, main). The first push attempt had timed out on
+its approval (`approval_expired`, nothing pushed); the retry was approved and
+landed. Live (Workers auto-deploy, ~3 min after push): /zh 200 (1.47s first,
+1.59s repeat), /en 200 (1.44s), /es 200, /vi 200, /zh/services 200 (1.71s
+first, 1.20s repeat). Confirmed live: new hero sentence on /zh (and the
+English version on /en); 為什麼找我們 renders before the services section;
+no `id="pricing"` and no price cards on the homepage; no DESIGN CONCEPT on
+the homepage; snake markup present (arrows + turns, steps 01–10); /zh/services
+shows all 6 categories, pricing (NT$6,000 起) and FAQ.
