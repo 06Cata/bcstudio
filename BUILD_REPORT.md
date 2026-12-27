@@ -821,4 +821,13 @@ unauthenticated /admin/database and /admin/users 307. (Raw-HTML text
 counts are doubled by the embedded RSC payload — verified by reading the
 markup, not by counting occurrences.)
 
-Push + live verification: COMMIT_SHA_PENDING
+Push + live verification (2026-12-27 16:03 CST, Kuo asked for the change
+after reviewing the live redesigned homepage): commit `d177012b`
+(8 files, main; approval granted first time). Live (Workers auto-deploy,
+~3 min after push): /zh 200 (2.89s first request), /en 200 (3.13s),
+/es 200, /vi 200, /zh/services 200. Confirmed live: merged 服務與作品
+heading on /zh (Services & Works on /en), `id="services"` present,
+`id="work"` gone, no OUR SERVICE / PORTFOLIO headings, 相關作品 present,
+snake markup 4 rows (2 plain, 1 rev, 1 rev single). First-request TTFB
+~3s is the cold-isolate cost on a fresh deploy, not the cache — repeat
+requests hit the edge cache as before.
