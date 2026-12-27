@@ -875,4 +875,12 @@ occurrences of `snake-row.single`; `/zh/services`, article/product detail
 pages, `/zh/pages/privacy`, `/admin/login` 200; unauthenticated
 `/admin/database` and `/admin/users` 307; `/zh/articles` list page 200.
 
-Push + live verification: (to fill after push).
+Push + live verification (2026-12-27, Kuo 16:13 CST): commit `a531c3b8`
+(7 files, main; approval granted first time). Live (Workers auto-deploy,
+~3 min after push): /zh 200 (2.37s first request), /en 200 (2.15s),
+/es 200 (2.21s), /vi 200 (2.55s) — first-request TTFB ~2.2–2.6s is the
+cold-isolate cost on a fresh deploy (new buildId empties the cache), not a
+regression. Confirmed live: 0 occurrences of VISUAL SHOWCASE / MUESTRA
+VISUAL / TRƯNG BÀY on all 4 homepages; exactly 9 snake cards numbered
+01–09 with the short copy and the merged step 06 in all 4 languages; 0
+`snake-row single`; /zh/articles and /zh/services 200.
