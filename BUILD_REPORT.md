@@ -975,4 +975,14 @@ with 1 combined section, 0 `id="pricing"`, 0 合作方式 `<h2>`; homepage
 pricing block; `/zh/articles`, product detail page, `/admin/login` 200;
 unauthenticated `/admin/database` and `/admin/users` 307.
 
-Push + live verification: (filled in after the push lands)
+Push + live verification (2026-12-27, Kuo 16:39 CST): commit `6d97e5e3`
+(4 files, main; approval granted first time). Live (Workers auto-deploy,
+~3 min after push): /zh/services 200 (2.39s first request — cold-isolate
+cost on a fresh deploy, new buildId empties the cache, not a regression),
+/en/services, /es/services, /vi/services all 200, /zh homepage 200.
+Confirmed live via fresh curl (the text-fetch cache still served the old
+page at first): rendered-text diff against the pre-change baseline shows
+ZERO lines removed on both /zh/services and /en/services — only the two
+new toggle-hint lines added; 4 merged boxes with the 4 group ids, 4 big
+`.price` values, 6 category cards, 6 FAQ questions, 0 `id="pricing"`,
+0 合作方式 / Working With Us `<h2>`; homepage untouched.
