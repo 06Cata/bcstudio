@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getSiteSettings, list } from "@/lib/db";
+import { getSiteSettings } from "@/lib/db";
 import { t } from "@/lib/data/i18n";
 import { serviceGroups, services, advantages, processSteps, faqs, portfolio } from "@/lib/data/content";
 import { pick, isLang, type Lang } from "@/lib/front";
@@ -27,13 +27,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const l = lang as Lang;
-  // The two reads are independent — run them concurrently instead of
-  // sequential D1 round trips (settings is shared with the layout
-  // and metadata through the React cache above).
-  const [{ site }, articles] = await Promise.all([
-    getSiteSettings(),
-    list("articles", l),
-  ]);
+  const { site } = await getSiteSettings();
   const s = site.sections || {};
 
   // Services + works merged into one section: each of the 4 groups shows
@@ -63,8 +57,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
     );
   });
 
-  // 10-step process as a serpentine: rows of 3, each row reverses
+  // 9-step process as a serpentine: rows of 3, each row reverses
   // direction, arrows connect the steps (→ along a row, ↓ at the turn).
+  // 9 steps fill the 3×3 grid exactly, so there is no lone-step case.
   // Step numbers are plain .num figures, never inside a red label.
   const processRows: any[][] = [];
   for (let i = 0; i < processSteps.length; i += 3) processRows.push(processSteps.slice(i, i + 3));
@@ -122,7 +117,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             <div className="snake">
               {processRows.map((row, ri) => (
                 <div key={ri}>
-                  <div className={`snake-row${ri % 2 === 1 ? " rev" : ""}${row.length === 1 ? " single" : ""}`}>
+                  <div className={`snake-row${ri % 2 === 1 ? " rev" : ""}`}>
                     {row.map((st: any, ci: number) => {
                       const idx = ri * 3 + ci;
                       return (
@@ -156,24 +151,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </section>
       ) : null}
 
-      {s.articles ? (
-        <section className="rule-dot">
-          <div className="wrap">
-            <h2 className="display">{t(l, "showcase")}</h2>
-            <div className="grid3">
-              {articles.slice(0, 3).map((a) => (
-                <article className="card" key={a.slug}>
-                  {a.cover_image ? <Image className="coverimg" src={a.cover_image} alt={a.cover_alt || a.title} width={800} height={450} /> : null}
-                  <p className="small">{t(l, "articles")}</p>
-                  <h3>{a.title}</h3>
-                  <p className="small">{a.excerpt}</p>
-                  <p><a href={`/${l}/articles/${a.slug}`}>{t(l, "readMore")}</a></p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      {/* No articles preview on the homepage: the Visual Showcase
+          section was removed (2026-12-27) — visitors read articles
+          via the nav / articles page instead. */}
 
       {s.contactForm ? (
         <section id="contact-form" className="black">

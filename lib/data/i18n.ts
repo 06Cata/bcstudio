@@ -43,7 +43,6 @@ export const dict = {
     "CHÚNG TÔI TẠO RA TRẢI NGHIỆM KHƠI GỢI TRÍ TƯỞNG TƯỢNG, CẢM XÚC VÀ DẤU ẤN LÂU DÀI."),
   unique: D("UNIQUE CONCEPT", "UNIQUE CONCEPT", "CONCEPTO ÚNICO", "Ý TƯỞNG ĐỘC ĐÁO"),
   portfolio: D("PORTFOLIO", "PORTFOLIO", "PORTAFOLIO", "DỰ ÁN"),
-  showcase: D("VISUAL SHOWCASE", "VISUAL SHOWCASE", "MUESTRA VISUAL", "TRƯNG BÀY"),
   pricing: D("PRICING", "PRICING", "PRECIOS", "BÁO GIÁ"),
   pricingTitle: D("合作方式", "Working With Us", "Trabajar con nosotros", "Hợp tác với chúng tôi"),
   priceNote: D("未稅，主機、網域、廣告費、LINE／Notion 訂閱另計。",

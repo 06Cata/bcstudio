@@ -831,3 +831,48 @@ heading on /zh (Services & Works on /en), `id="services"` present,
 snake markup 4 rows (2 plain, 1 rev, 1 rev single). First-request TTFB
 ~3s is the cold-isolate cost on a fresh deploy, not the cache — repeat
 requests hit the edge cache as before.
+
+## Visual Showcase removed, process cut to 9 steps (2026-12-27, Kuo 16:13 CST — after reviewing the live merged homepage)
+
+- **Visual Showcase removed from the homepage**: the section headed
+  `VISUAL SHOWCASE` was the latest-articles preview (3 article cards
+  under `s.articles`). The whole block is gone from `app/[lang]/page.tsx`,
+  including its `list("articles", l)` fetch — the homepage no longer reads
+  articles at all. Visitors read articles via the nav / `/[lang]/articles`
+  list page instead, which is untouched. The unused `showcase` i18n key was
+  removed, and the dead admin homepage-section toggle `articles` was removed
+  from `SECTION_KEYS` (`lib/admin-actions.ts`) and `SECTION_LABELS`
+  (`app/admin/settings/page.tsx`), following the same precedent as the
+  pricing/products toggles. The standalone articles list + detail pages,
+  products pages and the merged 服務與作品 section are untouched.
+- **Process 10 → 9 steps, all descriptions shortened**: 06 提案／測試 +
+  07 修改調整 merged into one step 「提案測試與修改」 / "Review & Revise" /
+  "Revisión y ajustes" / "Duyệt & chỉnh sửa" (review, test and revise are
+  one pass in practice). Renumbered 01–09. Every body is now one short line
+  (zh 12–14 chars each, well under the ~20-char aim; en/es/vi shortened to
+  match). New list: 01 需求諮詢「先聊想做什麼、預算多少。」、02 需求確認
+  「內容、範圍與優先順序寫清楚。」、03 提案／報價「做法、時程與報價一次列清。」、
+  04 簽約／排程「簽約排程，重要節點先約好。」、05 設計／開發「依排程進行，進度隨時看得到。」、
+  06 提案測試與修改「初版給你試用，依回饋調整。」、07 驗收「逐項核對清單，都到位才完成。」、
+  08 交付／上線「檔案交給你，或網站正式上線。」、09 後續維護「上線後要改要加，傳訊息就好。」.
+  Step data lives in one place (`processSteps` in `lib/data/content.ts`,
+  only used by the homepage). The FAQ "可以修改幾次？" answer still makes
+  sense (revision scope agreed in the proposal; first version refined on
+  feedback) — no FAQ change needed. Step numbers stay plain `.num` figures,
+  never inside a red label.
+- **Snake cleanup**: 9 steps fill the 3×3 grid exactly, so the lone-10th-step
+  special case is gone — removed the `single` class handling in
+  `app/[lang]/page.tsx` and the `.snake-row.single` rules + comment in
+  `app/globals.css`. Desktop rows of 3 with snake arrows and mobile 3-column
+  grid are unchanged otherwise.
+
+Local verification (2026-12-27, prod server): `npm run build` passes;
+`/zh` `/en` `/es` `/vi` all 200 with 0 occurrences of VISUAL SHOWCASE /
+MUESTRA VISUAL / TRƯNG BÀY and 0 of "showcase"; exactly 9 snake cards with
+numbers 01–09 and the merged step 06 in all 4 languages; built CSS contains
+the mobile grid rule (`grid-template-columns:1fr auto 1fr auto 1fr`) and 0
+occurrences of `snake-row.single`; `/zh/services`, article/product detail
+pages, `/zh/pages/privacy`, `/admin/login` 200; unauthenticated
+`/admin/database` and `/admin/users` 307; `/zh/articles` list page 200.
+
+Push + live verification: (to fill after push).

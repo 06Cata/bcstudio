@@ -9,7 +9,6 @@ const SECTION_LABELS: [string, string][] = [
   ["services", "服務與作品"],
   ["advantages", "優勢"],
   ["processSection", "流程與 FAQ"],
-  ["articles", "文章"],
   ["contactForm", "聯絡表單"],
 ];
 
